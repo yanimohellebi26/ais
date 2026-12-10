@@ -25,6 +25,7 @@ const Sidebar: React.FC<SidebarProps> = ({ folded, onToggleFold }) => {
 
     const location = useLocation();
     const currentPath = location.pathname;
+    const navigate = useNavigate();
 
     const [openMenus, setOpenMenus] = useState<Record<string, boolean>>({});
 
@@ -73,7 +74,6 @@ const Sidebar: React.FC<SidebarProps> = ({ folded, onToggleFold }) => {
 
                         const hasChildren = item.children && item.children.length > 0;
                         const isOpen = openMenus[item.label];
-                        const navigate = useNavigate();
 
                         const handleClick = () => {
                             if (hasChildren) {

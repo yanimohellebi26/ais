@@ -1,4 +1,4 @@
-import React, {useState} from "react";
+import React from "react";
 import {useEtlAuth} from "../../context/EtlAuthContext";
 import {useNavigate} from "react-router-dom";
 import {ArrowRight, CircleX} from "lucide-react";

@@ -32,9 +32,8 @@ const CarouselInfos: React.FC = () => {
             setTasks(formattedTasks);
             setRotate(true);
             setTimeout(() => setRotate(false), 500);
-        } catch (err: any) {
+        } catch {
             toast.error("Failed to fetch ETL tasks");
-        } finally {
         }
     };
 

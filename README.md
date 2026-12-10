@@ -1,5 +1,7 @@
 # AIS - Stack Docker/Compose
 
+[![CI](https://github.com/yanimohellebi26/ais/actions/workflows/ci.yml/badge.svg)](https://github.com/yanimohellebi26/ais/actions/workflows/ci.yml)
+
 Stack 
 - frontend (Vite + React)
 - backend (Spring Boot 3, Java 17)

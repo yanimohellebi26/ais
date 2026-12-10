@@ -6,7 +6,7 @@ import {useEtlAuth} from "../../../context/EtlAuthContext";
 import {toast} from "react-toastify";
 
 const ApiKeyForm: React.FC = () => {
-    const { apiKey, setApiKey, clearApiKey } = useEtlAuth();
+    const { apiKey, setApiKey } = useEtlAuth();
     const [inputKey, setInputKey] = useState(apiKey || "");
 
     const handleSave = () => {

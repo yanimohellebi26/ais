@@ -1,11 +1,10 @@
-import React, {useEffect} from "react";
+import React from "react";
 import TitleH2 from "../../../components/BaseComponents/TitleH2";
 import {CircleUserRound, Mail, User} from "lucide-react";
 import Button from "../../../components/BaseComponents/Button";
 import Card from "../../../components/BaseComponents/Card";
 import {useCurrentUser} from "../../../hooks/useCurrentUser";
 import {useChangePassword} from "../../../components/Swals/SwallPasswordChanger";
-import {useLoading} from "../../../context/LoadingContext";
 
 
 const DashletUserInfo: React.FC = () => {

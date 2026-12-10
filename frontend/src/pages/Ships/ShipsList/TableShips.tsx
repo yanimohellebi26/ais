@@ -17,7 +17,7 @@ const TableShips: React.FC = () => {
     const { setLoading } = useLoading();
     const [totalItems, setTotalItems] = useState(0);
     const [pageIndex, setPageIndex] = useState(0);
-    const [pageSize, setPageSize] = useState(50);
+    const [pageSize] = useState(50);
 
     const [visibleColumns, setVisibleColumns] = useState<string[]>([
         'mmsi',

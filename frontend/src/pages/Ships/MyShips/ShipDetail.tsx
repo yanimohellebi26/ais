@@ -16,7 +16,7 @@ import PortCard from "./components/PortCard.tsx";
 const ShipDetail : React.FC = () =>{
     const location = useLocation();
     const navigate = useNavigate();
-    const {loading, setLoading} = useLoading();
+    const {setLoading} = useLoading();
     const api = useApi();
 
     if (!location.state) {
@@ -91,7 +91,7 @@ const ShipDetail : React.FC = () =>{
     const handleDelete = async () => {
         if (!currentCaptainVessel?.id || !vessel?.id) return;
         try {
-            const data = await api(`/api/v1/vessels/unrelate`,{
+            await api(`/api/v1/vessels/unrelate`,{
                 method:"POST",
                 headers: {
                     "Content-Type": "application/json"

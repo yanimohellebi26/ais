@@ -72,8 +72,7 @@ const DashboardEtlPipelines: React.FC = () => {
             setRunning(true);
             return false;
         } catch (error) {
-            //@ts-ignore
-            toast.error(error.message ?? "Failed to start pipeline");
+            toast.error((error as Error)?.message ?? "Failed to start pipeline");
             return false;
         } finally {
             setLoading(false);
@@ -83,7 +82,7 @@ const DashboardEtlPipelines: React.FC = () => {
     const handleRevokePipeline = async () => {
         if(!taskId) return;
         try {
-            const response = await api(`/tasks/${taskId}/revoke`, {
+            await api(`/tasks/${taskId}/revoke`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
             });

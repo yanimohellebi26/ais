@@ -5,7 +5,6 @@ import { ApiKey } from "./interfaces";
 import { toast } from "react-toastify";
 import PasswordInput from "../../../components/BaseComponents/PasswordInput";
 import CopyButton from "../../../components/BaseComponents/CopyButton";
-import * as sweetalert2 from "sweetalert2";
 import Swal from "sweetalert2";
 
 const CreateApiKeys: React.FC = () => {
