@@ -1,6 +1,8 @@
-# AIS — plateforme d'analyse du trafic maritime
+# Sea Sight — plateforme d'analyse du trafic maritime (AIS)
 
 [![CI](https://github.com/yanimohellebi26/ais/actions/workflows/ci.yml/badge.svg)](https://github.com/yanimohellebi26/ais/actions/workflows/ci.yml)
+
+![Carte du trafic de Sea Sight](docs/images/dashboard_map.png)
 
 Plateforme web qui ingère les données AIS publiques de la NOAA, les stocke dans PostgreSQL/PostGIS et les restitue sous forme de carte du trafic, de tableaux de bord analytiques et d'outils de pilotage des chargements. Un volet d'apprentissage profond prédit la suite de la trajectoire d'un navire.
 
@@ -24,6 +26,14 @@ Chaque navire équipé d'un transpondeur AIS diffuse sa position, sa vitesse et 
 - **Comptes et rôles** : inscription, authentification JWT, cinq rôles (`ADMIN`, `OWNER`, `CAPTAIN`, `MARITIME_EXPERT`, `FINANCIAL_ANALYST`).
 - **Supervision** : métriques Spring Boot, PostgreSQL et conteneurs collectées par Prometheus, affichées dans Grafana.
 - **Prédiction de trajectoire** : modèle hybride LSTM + Transformer entraîné sur GPU (voir plus bas).
+
+### Captures
+
+| Analyses | Liste des navires |
+|---|---|
+| ![Page Analytics](docs/images/dashboard_analytics.png) | ![Liste des navires](docs/images/dashboard_ships.png) |
+
+Captures de la stack Docker locale, avec pour seules données l'échantillon [`notebooks/dataset/AIS_temp.csv`](notebooks/dataset/AIS_temp.csv) : 99 navires relevés le 4 janvier 2024, chargés par les pipelines `load-vessels` et `load-positions`.
 
 ## Architecture
 
