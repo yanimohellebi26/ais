@@ -1,0 +1,78 @@
+# Portage de l'ancien .gitlab-ci.yml (stage « deploy ») vers GitHub Actions.
+#
+# Prérequis côté GitHub (rien ne se lance tant qu'ils ne sont pas réunis) :
+#   - variable de dépôt DEPLOY_ENABLED=true (Settings > Secrets and variables > Actions > Variables)
+#   - runner auto-hébergé portant le label « deploy », avec Docker et un clone du dépôt dans DEPLOY_PATH
+#   - environnements « dev » et « production » ; secret ENV_FILE (contenu complet du .env) dans « dev »
+#   - pour la prod : l'hôte SSH « prod-server » configuré sur le runner ; ajouter des
+#     « required reviewers » à l'environnement « production » pour retrouver la validation manuelle GitLab
+name: Déploiement
+
+on:
+  push:
+    branches: [dev]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Environnement cible
+        type: choice
+        options: [dev, production]
+        default: dev
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ github.event_name == 'push' && 'dev' || inputs.environment }}
+  cancel-in-progress: false
+
+env:
+  DEPLOY_PATH: /opt/ais/ais
+
+jobs:
+  deploy-dev:
+    name: Déployer (dev)
+    if: vars.DEPLOY_ENABLED == 'true' && (github.event_name == 'push' || inputs.environment == 'dev')
+    runs-on: [self-hosted, deploy]
+    environment: dev
+    steps:
+      - name: Mettre à jour la branche dev et relancer la stack
+        env:
+          ENV_FILE_CONTENT: ${{ secrets.ENV_FILE }}
+        run: |
+          set -euo pipefail
+          cd "$DEPLOY_PATH"
+          git fetch origin
+          git checkout dev
+          git pull origin dev
+          cp .env .env.backup 2>/dev/null || true
+          umask 077
+          printf '%s\n' "$ENV_FILE_CONTENT" > .env
+          docker compose -f docker-compose.yml down
+          docker compose -f docker-compose.yml build
+          docker compose -f docker-compose.yml up -d
+          sleep 10
+          docker compose -f docker-compose.yml ps
+          docker image prune -f
+
+  deploy-prod:
+    name: Déployer (production)
+    if: vars.DEPLOY_ENABLED == 'true' && github.event_name == 'workflow_dispatch' && inputs.environment == 'production' && github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, deploy]
+    environment: production
+    steps:
+      - name: Mettre à jour main sur le serveur de production et relancer la stack
+        run: |
+          set -euo pipefail
+          ssh prod-server "
+            set -e &&
+            cd $DEPLOY_PATH &&
+            git fetch origin &&
+            git checkout main &&
+            git pull origin main &&
+            docker compose -f docker-compose.yml down &&
+            docker compose -f docker-compose.yml up -d --build &&
+            sleep 10 &&
+            docker compose -f docker-compose.yml ps &&
+            docker image prune -f
+          "
