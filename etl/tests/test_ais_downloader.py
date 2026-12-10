@@ -60,8 +60,17 @@ def test_get_file(mock_zip, mock_get, temp_download_folder):
     mock_response.raise_for_status = MagicMock()
     mock_get.return_value = mock_response
 
-    # Mock unzip
-    mock_zip.return_value.__enter__.return_value.extractall = MagicMock()
+    # Mock unzip : écrit un CSV au format NOAA, dont get_file normalise ensuite l'en-tête
+    noaa_header = ("MMSI,BaseDateTime,LAT,LON,SOG,COG,Heading,VesselName,IMO,CallSign,"
+                   "VesselType,Status,Length,Width,Draft,Cargo,TransceiverClass")
+
+    def fake_extractall(folder):
+        with open(os.path.join(folder, "AIS_2024_01_13.csv"), "w", encoding="utf-8") as f:
+            f.write(noaa_header + "\n")
+            f.write("367000001,2024-01-13T00:00:01,29.9,-90.1,0.1,180.0,511,SHIP,,,"
+                    "70,0,100,20,5,70,A\n")
+
+    mock_zip.return_value.__enter__.return_value.extractall = MagicMock(side_effect=fake_extractall)
 
     downloader = AISDownloader(download_folder=temp_download_folder)
 
@@ -69,8 +78,19 @@ def test_get_file(mock_zip, mock_get, temp_download_folder):
     with patch.object(AISDownloader, "_list_files_from_index", return_value=["AIS_2024_01_13.zip"]):
         csv_path = downloader.get_file(2024, 1, 13)
 
-    assert csv_path.endswith("AIS_2024_01_13.csv")
-    assert os.path.basename(csv_path) == "AIS_2024_01_13.csv"
+    # Convention du projet (cf. cli/commands/clean.py) : AIS_AAAA_MM_JJ.CSV
+    assert os.path.basename(csv_path) == "AIS_2024_01_13.CSV"
+    with open(csv_path, encoding="utf-8") as f:
+        # En-tête renommé, ordre d'origine conservé
+        expected = [AISDownloader.COLUMN_MAPPING[c] for c in noaa_header.split(",")]
+        assert f.readline().strip().split(",") == expected
+        # La première ligne de données doit rester intacte après normalisation de l'en-tête
+        assert f.readline().startswith("367000001,2024-01-13T00:00:01,")
+
+    # Deuxième appel : le fichier normalisé est retrouvé, aucun nouveau téléchargement
+    mock_get.reset_mock()
+    assert downloader.get_file(2024, 1, 13) == csv_path
+    mock_get.assert_not_called()
 
 
 @patch("etl.extract.AISDownloader.requests.get")

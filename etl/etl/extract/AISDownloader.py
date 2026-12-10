@@ -1,4 +1,5 @@
 import os
+import shutil
 import requests
 import re
 from bs4 import BeautifulSoup
@@ -123,8 +124,9 @@ class AISDownloader(FileDownloader):
         - Keep original order
         - Check for missing or unknown columns
         """
-        with open(csv_path, 'r+', encoding='utf-8') as f:
-            header = f.readline().strip()
+        with open(csv_path, 'r', encoding='utf-8', newline='') as f:
+            header_line = f.readline()
+            header = header_line.strip()
             original_columns = header.split(',')
 
             mapped_columns = []
@@ -140,9 +142,22 @@ class AISDownloader(FileDownloader):
                 Logger.error(f"Missing columns in file {csv_path}: {missing_columns}")
                 raise ValueError(f"Missing required columns {missing_columns} in file {csv_path}")
 
-            f.seek(0)
-            f.write(','.join(mapped_columns) + '\n')
-            f.flush()
+            new_header = ','.join(mapped_columns) + '\n'
+            tmp_path = None
+            if len(new_header.encode('utf-8')) != len(header_line.encode('utf-8')):
+                # Une réécriture en place écraserait le début de la première ligne de données
+                # (l'en-tête normalisé est plus long que celui de la NOAA) : copie en flux.
+                tmp_path = csv_path + '.tmp'
+                with open(tmp_path, 'w', encoding='utf-8', newline='') as out:
+                    out.write(new_header)
+                    shutil.copyfileobj(f, out, 1024 * 1024)
+
+        if tmp_path is not None:
+            os.replace(tmp_path, csv_path)
+        else:
+            # Même longueur : réécriture de l'en-tête en place, sans copier le fichier
+            with open(csv_path, 'r+', encoding='utf-8', newline='') as f:
+                f.write(new_header)
 
         dirname = os.path.dirname(csv_path)
         basename = os.path.basename(csv_path)
@@ -165,16 +180,16 @@ class AISDownloader(FileDownloader):
             return None
 
         file_name = self._construct_file_name(year, target_date)
-        csv_name = (file_name
-                    .replace(".zip", ".csv")
-                    .replace(".csv.zst", ".csv")
-                    .replace("-","_"))
-        csv_path = os.path.join(self.download_folder, csv_name)
+        # Nom extrait de l'archive, puis nom final produit par _normalize_csv (AIS_AAAA_MM_JJ.CSV)
+        csv_path = os.path.join(self.download_folder,
+                                file_name.replace(".zip", ".csv").replace(".csv.zst", ".csv"))
+        csv_name = os.path.basename(csv_path).replace("-", "_").upper()
+        final_path = os.path.join(self.download_folder, csv_name)
 
-        # If already downloaded (decompressed), skip
-        if os.path.exists(csv_path):
+        # If already downloaded (decompressed and normalized), skip
+        if os.path.exists(final_path):
             Logger.success(f"File {csv_name} already exists, skipping.")
-            return csv_path
+            return final_path
 
         # Check if file exists on server
         available_files = self._list_files_from_index(year)
@@ -204,7 +219,6 @@ class AISDownloader(FileDownloader):
 
             elif file_name.endswith(".zst"):
                 import zstandard as zstd
-                csv_path = file_path.replace(".csv.zst", ".csv")
                 with open(file_path, "rb") as compressed, open(csv_path, "wb") as out:
                     dctx = zstd.ZstdDecompressor()
                     dctx.copy_stream(compressed, out)

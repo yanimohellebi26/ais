@@ -42,6 +42,27 @@ Services exposés:
 - etl: image Python 3.12 exécutant le module `etl.cli`
 - db: Postgres 16 + PostGIS avec volume persistant `db_data`
 
+## Tests
+
+Backend (JUnit 5 + MockMvc, base H2 en mémoire, Java 17) :
+
+```bash
+cd backend && sh mvnw test
+```
+
+ETL (pytest, Python 3.11 à 3.13) :
+
+```bash
+cd etl && poetry install && poetry run pytest
+```
+
+Le test de connexion PostgreSQL est un test d'intégration, ignoré par défaut. Pour le lancer contre la base du compose :
+
+```bash
+docker compose up -d db
+cd etl && ETL_DB_TESTS=1 poetry run pytest tests/test_database_connection.py
+```
+
 ## Commandes utiles
 - Recompiler sans cache: `docker compose build --no-cache`
 - Lancer en arrière-plan: `docker compose up -d`
