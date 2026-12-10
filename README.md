@@ -1,50 +1,117 @@
-# AIS - Stack Docker/Compose
+# AIS — plateforme d'analyse du trafic maritime
 
 [![CI](https://github.com/yanimohellebi26/ais/actions/workflows/ci.yml/badge.svg)](https://github.com/yanimohellebi26/ais/actions/workflows/ci.yml)
 
-Stack 
-- frontend (Vite + React)
-- backend (Spring Boot 3, Java 17)
-- etl (Python)
+Plateforme web qui ingère les données AIS publiques de la NOAA, les stocke dans PostgreSQL/PostGIS et les restitue sous forme de carte du trafic, de tableaux de bord analytiques et d'outils de pilotage des chargements. Un volet d'apprentissage profond prédit la suite de la trajectoire d'un navire.
 
-Tous les services peuvent être lancés avec Docker Compose.
+Projet d'équipe de Master (Université de Bourgogne), 2025-2026.
 
-## Prérequis
-- Docker et Docker Compose installés
+## Le problème
 
-## Lancement rapide
+Chaque navire équipé d'un transpondeur AIS diffuse sa position, sa vitesse et son cap toutes les quelques secondes. La NOAA publie ces messages pour les eaux américaines, en fichiers CSV quotidiens de plusieurs millions de lignes. Les exploiter suppose de :
 
-Créer le fichier d'environnement à partir de l'exemple (valeurs de développement) :
+- télécharger, nettoyer et dédoublonner des volumes importants (positions incohérentes, champs manquants, navires à l'arrêt) ;
+- les stocker de façon interrogeable dans l'espace et dans le temps ;
+- les rendre lisibles pour des profils différents (armateur, capitaine, expert maritime, analyste financier, administrateur) ;
+- prédire où un navire se trouvera dans les prochaines minutes.
 
-```bash
-cp .env.example .env
+## Fonctionnalités
+
+- **Carte du trafic** (MapLibre) : dernières positions des navires, ports, routes portuaires, aires marines protégées (WDPA), densité de trafic.
+- **Analyses** : présence par pays, statistiques par type de navire, saisonnalité, routes entre ports, densité.
+- **Navires** : liste filtrable, fiche détaillée, « mes navires » pour un armateur, demandes de propriété avec pièces justificatives validées par un administrateur.
+- **Pilotage de l'ETL depuis l'interface** : lancement de pipelines, téléversement de fichiers, historique des tâches, journaux en direct (WebSocket), gestion des clés d'API.
+- **Comptes et rôles** : inscription, authentification JWT, cinq rôles (`ADMIN`, `OWNER`, `CAPTAIN`, `MARITIME_EXPERT`, `FINANCIAL_ANALYST`).
+- **Supervision** : métriques Spring Boot, PostgreSQL et conteneurs collectées par Prometheus, affichées dans Grafana.
+- **Prédiction de trajectoire** : modèle hybride LSTM + Transformer entraîné sur GPU (voir plus bas).
+
+## Architecture
+
+```mermaid
+flowchart LR
+    NOAA[(AIS NOAA<br/>CSV quotidiens)] --> W
+    subgraph ETL [ETL Python]
+        API[API FastAPI<br/>:8000] -- tâches --> R[(Redis)]
+        R --> W[Worker Celery<br/>pipelines YAML]
+    end
+    W --> DB[(PostgreSQL 16<br/>PostGIS · pg_partman)]
+    FW[Flyway<br/>migrations SQL] --> DB
+    DB --> BE[Backend Spring Boot 3<br/>JWT · Actuator :8080]
+    BE --> FE[Frontend React 19<br/>Vite · Tailwind · MapLibre]
+    API -- REST + WebSocket --> FE
+    DB --> NB[Notebooks / train_eco.py<br/>LSTM-Transformer PyTorch]
+    BE & DB --> P[Prometheus] --> G[Grafana]
 ```
 
-Depuis la racine du projet (Pour forcer le build)
+| Composant | Rôle | Technologies |
+|---|---|---|
+| `frontend/` | Application web | React 19, TypeScript, Vite, Tailwind CSS 4 + daisyUI, MapLibre GL, Chart.js, TanStack Table |
+| `backend/` | API métier, authentification | Java 17, Spring Boot 3.5 (Web, Data JPA, Security, Validation, Actuator), JJWT, Micrometer |
+| `etl/` | Ingestion et transformation | Python 3.12, pandas, GeoPandas, SQLAlchemy, FastAPI, Celery + Redis, Click |
+| `db/` | Schéma et migrations | PostgreSQL 16 + PostGIS, Flyway, pg_partman (partitionnement des positions), vue matérialisée des dernières positions |
+| `notebooks/` | Exploration et modèle | Jupyter, PyTorch, scikit-learn |
+| `prometheus.yml`, compose | Supervision | Prometheus, Grafana, cAdvisor, postgres-exporter |
+
+Les pipelines ETL sont décrits dans [`etl/pipelines.yaml`](etl/pipelines.yaml) comme une suite d'étapes (extraction, normalisation, filtrage des petits déplacements, détection des positions incohérentes, sous-échantillonnage, chargement par lots, rafraîchissement de la vue `latest_positions`).
+
+## Modèle de prédiction de trajectoire
+
+À partir des 20 dernières minutes d'une trajectoire (rééchantillonnée à une minute), le modèle prédit les 10 minutes suivantes.
+
+| Élément | Valeur |
+|---|---|
+| Script | [`notebooks/train_eco.py`](notebooks/train_eco.py) |
+| Données | NOAA, 1er au 6 janvier 2024 : 22,25 M positions, 21 014 navires, 53 986 trajectoires |
+| Découpage | par trajectoire, 70 / 15 / 15 % (≈ 7,0 M / 1,5 M / 1,5 M séquences) |
+| Entrées | 6 variables par pas : déplacements `dx`, `dy` en mètres depuis le premier point, vitesse normalisée, `sin`/`cos` du cap, `dt` |
+| Architecture | projection linéaire, LSTM bidirectionnel (2 couches), encodeur Transformer (4 couches, 8 têtes) avec connexion résiduelle, 512 dimensions cachées, 15,9 M paramètres |
+| Perte | perte composite position / vitesse / direction (poids 2 / 1 / 1) |
+| Matériel | 1 GPU NVIDIA L40S, 24 époques, 142 min |
+
+### Résultats du premier entraînement
+
+![Courbes d'entraînement du premier modèle](docs/images/training_curves.png)
+
+Évaluation du meilleur point de contrôle (époque 4, choisi sur la perte de validation) sur le jeu de test, d'après [`train.log`](notebooks/eco_output_final/train.log) :
+
+| Métrique | Valeur |
+|---|---|
+| ADE, erreur moyenne de déplacement | 4 420 m |
+| FDE, erreur à 10 minutes | 4 774 m |
+| Erreur moyenne de vitesse | 5,1 nœuds |
+
+Ces chiffres sont ceux d'une première version, pas d'un modèle abouti. La perte de validation ne baisse plus après l'époque 4 alors que la perte d'entraînement continue de descendre. Le point de contrôle est choisi sur cette perte, alors que l'ADE de validation continue de baisser (2,8 km à l'époque 21). Le diagnostic et le plan de la version suivante sont dans [`notebooks/ANALYSE_ET_PLAN_V2.md`](notebooks/ANALYSE_ET_PLAN_V2.md) : normalisation des coordonnées trop large, variable `dt` constante après rééchantillonnage, 57 % des positions issues de remorqueurs et de plaisanciers aux trajectoires erratiques, absence d'encodage positionnel.
+
+Les poids (≈ 190 Mo) ne sont pas versionnés ; voir [`notebooks/README.md`](notebooks/README.md). La figure se régénère avec `python docs/scripts/plot_training_curves.py`.
+
+## Lancer le projet
+
+Prérequis : Docker et Docker Compose.
 
 ```bash
-docker compose up --build -d
+cp .env.example .env          # valeurs de développement
+docker compose up --build -d  # premier lancement
 ```
 
-Pour lancer les dockers en environnement de dev :
-```bash
-docker compose up -d
-```
+`docker-compose.override.yml` est chargé automatiquement : il lance le frontend avec le serveur de développement Vite et le backend en mode `dev`. Pour l'image de production seule (frontend servi par Nginx sur le port 80) : `docker compose -f docker-compose.yml up -d`.
 
-Services exposés:
-- Frontend: http://localhost:5173
-- Backend: http://localhost:8080/
-- Base de données PostGIS  http://localhost:5432 (user: postgres, mdp: postgres, db: ais)
-- PgAdmin : http://localhost:5050 (user: admin@local.dev, mdp: admin).
-- ETL éxution en local directement depuis un environnement poetry
+| Service | Adresse |
+|---|---|
+| Frontend | http://localhost:5173 (ou http://localhost avec l'image Nginx) |
+| Backend | http://localhost:8080 |
+| API ETL | http://localhost:8000 |
+| PostgreSQL / PostGIS | `localhost:5432`, base `ais` (identifiants dans `.env`) |
+| pgAdmin | http://localhost:5050 |
+| Prometheus | http://localhost:9090 |
+| Grafana | http://localhost:3000 |
 
-## Structure des images
-- frontend: construit l'app Vite et la sert avec Nginx (port 80)
-- backend: construit le jar Spring Boot via Maven (port 8080)
-- etl: image Python 3.12 exécutant le module `etl.cli`
-- db: Postgres 16 + PostGIS avec volume persistant `db_data`
+La base démarre vide : les données AIS se chargent depuis la page ETL de l'interface, ou depuis l'API ETL.
+
+Commandes utiles : `docker compose build --no-cache`, `docker compose down`, `docker compose down -v` (supprime aussi les volumes).
 
 ## Tests
+
+La CI GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) lance les trois suites à chaque push et pull request.
 
 Backend (JUnit 5 + MockMvc, base H2 en mémoire, Java 17) :
 
@@ -65,9 +132,32 @@ docker compose up -d db
 cd etl && ETL_DB_TESTS=1 poetry run pytest tests/test_database_connection.py
 ```
 
-## Commandes utiles
-- Recompiler sans cache: `docker compose build --no-cache`
-- Lancer en arrière-plan: `docker compose up -d`
-- Arrêter: `docker compose down`
-- Arrêter et supprimer les volumes: `docker compose down -v`
+Frontend (ESLint et build) :
 
+```bash
+cd frontend && npm ci && npm run lint && npm run build
+```
+
+## Structure du dépôt
+
+```
+backend/     API Spring Boot (contrôleurs, services, entités JPA, sécurité JWT)
+frontend/    application React (pages Map, Analytics, Ships, Etl, Admin)
+etl/         api/ (FastAPI), worker/ (Celery), etl/ (extract, transform, load), cli/, tests/
+db/          image PostGIS, migrations Flyway V1 à V28
+notebooks/   exploration, profilage, script d'entraînement et journaux
+docs/        figures du README et script qui les produit
+```
+
+## Équipe et contribution personnelle
+
+Projet réalisé en équipe (neuf contributeurs dans l'historique git) de septembre 2025 à avril 2026, d'abord sur GitLab, avec des cas d'usage (« UC ») répartis entre les membres.
+
+Ma part (Yani Mohellebi) :
+
+- **Socle** : initialisation du frontend (React, Vite, Tailwind CSS) et premières versions des Dockerfiles et du `docker-compose`.
+- **Fonctionnalités** : création de compte (UC-1) et pages par rôle ; téléversement de fichiers côté backend (service, contrôleur, table, tests) ; gestion par un administrateur des demandes de propriété d'un navire (UC-43, backend et frontend, avec aperçu des pièces jointes PDF).
+- **Volet IA** : table de trajectoires dédiée à l'entraînement, prétraitement et correction des trajectoires, profilage des données, script d'entraînement GPU `train_eco.py` exécuté sur un serveur de calcul, analyse du premier entraînement et plan de la version 2.
+- **Mise à niveau pour publication** : CI GitHub Actions, réparation des suites de tests, retrait des secrets et des poids du modèle, documentation.
+
+Le pipeline ETL, la carte et les modules d'analyse sont pour l'essentiel le travail des autres membres de l'équipe.

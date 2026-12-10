@@ -49,7 +49,7 @@ Les artefacts d'entraînement produits par `train_eco.py` ne sont pas versionné
 | Fichier | Contenu |
 |---|---|
 | `best_model.pth` | poids du meilleur modèle (≈ 190 Mo) |
-| `scaler.pkl` | `StandardScaler` ajusté sur les coordonnées UTM, nécessaire à l'inférence |
+| `scaler.pkl` | `StandardScaler` ajusté sur les déplacements `dx`, `dy` (en mètres), nécessaire à l'inférence |
 | `history.pkl` | historique des pertes et métriques par époque |
 
 Ils sont publiés comme pièces jointes de la release GitHub `model-v1` :
