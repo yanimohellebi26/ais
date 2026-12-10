@@ -12,6 +12,12 @@ Tous les services peuvent être lancés avec Docker Compose.
 
 ## Lancement rapide
 
+Créer le fichier d'environnement à partir de l'exemple (valeurs de développement) :
+
+```bash
+cp .env.example .env
+```
+
 Depuis la racine du projet (Pour forcer le build)
 
 ```bash

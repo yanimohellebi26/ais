@@ -32,7 +32,7 @@ Cette partie du projet contient le pipeline ETL pour traiter et insérer des don
 
 1. Copier le fichier d'environnement à la racine du projet 
 ```bash 
-   cp ../.env.exemple ../.env
+   cp ../.env.example ../.env
 ```
 
 2. Lancer les services dockers nécessaires :

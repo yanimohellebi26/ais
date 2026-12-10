@@ -4,10 +4,10 @@ Interface SeaSight AIS construite avec React, Vite et React Router.
 
 ## Configuration des variables d'environnement
 
-1. Copiez le fichier `.env.exemple` situé à la racine du projet AIS et le copier dans le même répertoire en **.env**
+1. Copiez le fichier `.env.example` situé à la racine du projet AIS et le copier dans le même répertoire en **.env**
 
    ```bash
-   cp ../.env.exemple ../.env
+   cp ../.env.example ../.env
    ```
 
 ## Lancer en développement local

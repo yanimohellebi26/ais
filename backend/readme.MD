@@ -15,7 +15,7 @@ Init with Spring Boot 3.x, Java 17, Maven.
 
 1. Copy .env in root : 
 ```bash
-  cp ../.env.exemple ../.env 
+  cp ../.env.example ../.env 
 ```
 
 2. Start app in dev mode
