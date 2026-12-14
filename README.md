@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/yanimohellebi26/ais/actions/workflows/ci.yml/badge.svg)](https://github.com/yanimohellebi26/ais/actions/workflows/ci.yml)
 
+**Démo en ligne : <https://sea-sight-delta.vercel.app>** — sans compte ni installation (bouton « Enter the demo »). Le tableau de bord y tourne hors ligne sur un échantillon réel de la NOAA (2 000 navires, 4 janvier 2023) : les réponses de l'API sont recalculées dans le navigateur, en lecture seule. La console ETL, l'administration, les ports et les aires protégées demandent la stack complète. Détails : [`docs/demo/`](docs/demo/README.md).
+
 ![Carte du trafic de Sea Sight](docs/images/dashboard_map.png)
 
 Plateforme web qui ingère les données AIS publiques de la NOAA, les stocke dans PostgreSQL/PostGIS et les restitue sous forme de carte du trafic, de tableaux de bord analytiques et d'outils de pilotage des chargements. Un volet d'apprentissage profond prédit la suite de la trajectoire d'un navire.
@@ -142,11 +144,13 @@ docker compose up -d db
 cd etl && ETL_DB_TESTS=1 poetry run pytest tests/test_database_connection.py
 ```
 
-Frontend (ESLint et build) :
+Frontend (ESLint, tests Vitest du moteur de la démo, build) :
 
 ```bash
-cd frontend && npm ci && npm run lint && npm run build
+cd frontend && npm ci && npm run lint && npm test && npm run build
 ```
+
+Démo hors ligne (le build déployé sur Vercel) : `cd frontend && npm run build:demo && npx vite preview`.
 
 ## Structure du dépôt
 
