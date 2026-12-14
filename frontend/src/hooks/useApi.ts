@@ -2,6 +2,7 @@ import { useCallback } from "react";
 import { useAuth } from "../context/AuthContext";
 import type { ApiError } from "../types";
 import { IS_DEMO, demoFetch } from "../demo/demoApi";
+import { isVisitor } from "../demo/visitor";
 
 const baseUrl = import.meta.env.VITE_API_URL?.replace(/\/$/, "");
 if (!baseUrl && !IS_DEMO) throw new Error("Missing VITE_API_URL env variable");
@@ -19,8 +20,9 @@ export function useApi() {
         endpoint: string,
         options: ApiOptions = {}
     ): Promise<T> => {
-        // Démo hors ligne : réponses calculées dans le navigateur à partir de l'échantillon embarqué.
-        if (IS_DEMO) return demoFetch(endpoint, options) as Promise<T>;
+        // Visiteur ou démo hors ligne : réponses calculées dans le navigateur à partir de l'échantillon
+        // embarqué, sans aucun appel au backend.
+        if (isVisitor()) return demoFetch(endpoint, options) as Promise<T>;
 
         const url = `${API_BASE_URL}${endpoint}`;
         const headers = new Headers(options.headers);

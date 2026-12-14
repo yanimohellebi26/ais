@@ -8,6 +8,7 @@ import React, {
 } from "react";
 import { jwtDecode } from "jwt-decode";
 import { clearLastVisitedRoute } from "../hooks/useLastVisitedRoute";
+import { clearVisitorMode } from "../demo/visitor";
 
 type User = {
     token: string | null;
@@ -116,6 +117,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const logout = () => {
         localStorage.removeItem("token");
         setUser({ token: null, role: null });
+        clearVisitorMode();
 
         // Clear last visited route
         clearLastVisitedRoute();
@@ -138,6 +140,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             } else {
                 logout();
             }
+        } else {
+            clearVisitorMode();
         }
         return () => {
             if (logoutTimerRef.current) clearTimeout(logoutTimerRef.current);

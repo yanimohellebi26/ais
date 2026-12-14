@@ -1,8 +1,22 @@
 import Button from "../../components/BaseComponents/Button";
 import { useNavigate } from "react-router-dom";
+import { toast } from "react-toastify";
+import { useAuth } from "../../context/AuthContext";
+import { enterVisitorMode } from "../../demo/visitor";
 
 const HeroSection = () => {
     const navigate = useNavigate();
+    const { login } = useAuth();
+
+    const exploreAsVisitor = async () => {
+        try {
+            await enterVisitorMode(login);
+            navigate("/dashboard", { replace: true });
+        } catch {
+            toast.error("Demo data could not be loaded");
+        }
+    };
+
     return (
         <section className="py-20 px-4 sm:px-6 lg:px-8">
             <div className="max-w-7xl mx-auto grid lg:grid-cols-2 gap-12 items-center">
@@ -14,14 +28,20 @@ const HeroSection = () => {
                     <p className="text-lg text-base-content mb-8 leading-relaxed">
                         Advanced vessel tracking and maritime analytics platform...
                     </p>
-                    <div className="space-x-4">
+                    <div className="flex flex-wrap gap-4">
                         <Button className="btn btn-xl btn-primary" onClick={() => navigate("dashboard")}>
                             Get Started
                         </Button>
                         <Button className="btn btn-xl btn-outline" onClick={() => navigate("register")}>
                             Register
                         </Button>
+                        <Button className="btn btn-xl btn-secondary" onClick={exploreAsVisitor}>
+                            Explore as a visitor
+                        </Button>
                     </div>
+                    <p className="mt-3 text-sm text-base-content/70">
+                        No account needed to explore: real NOAA sample data, read-only.
+                    </p>
                 </div>
                 <img
                     src="https://images.unsplash.com/photo-1648154255724-3ffe27c131f6?crop=entropy..."

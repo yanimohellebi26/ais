@@ -1,10 +1,16 @@
-# Démo hors ligne
+# Démo hors ligne et mode visiteur
 
 La démo publiée est le frontend React compilé avec `VITE_DEMO=true` (`npm run build:demo` dans `frontend/`).
 Elle tourne sans backend, sans compte et sans clé : les appels à l'API Spring Boot sont interceptés par
 `frontend/src/demo/demoApi.ts` et calculés dans le navigateur par `frontend/src/demo/engine.ts`, qui reprend la
 logique des services et des requêtes SQL du backend (densité de trafic, présence par pays, statistiques par
 type, saisonnalité, positions, recherche de navires).
+
+Le build normal propose le même parcours : le bouton « Explore as a visitor » de l'accueil et de la page de
+connexion ouvre une session visiteur (`frontend/src/demo/visitor.ts`). Elle repose sur un drapeau du
+`localStorage` et un jeton local non signé, sans compte partagé ni mot de passe. Tant qu'elle dure, `useApi`
+envoie chaque appel au moteur de démonstration et jamais au backend : rien n'est lu ni écrit dans la base.
+Un bandeau signale le mode visiteur, avec « Create an account » et « Quit » ; une vraie connexion le quitte aussi.
 
 ## Ce qui est inclus
 
@@ -21,7 +27,9 @@ type, saisonnalité, positions, recherche de navires).
 ## Vérification
 
 `frontend/src/demo/engine.test.ts` rejoue 47 réponses enregistrées sur la vraie API (backend + PostgreSQL/PostGIS)
-chargée avec le même échantillon, et vérifie que le moteur de la démo renvoie les mêmes résultats :
+chargée avec le même échantillon, et vérifie que le moteur de la démo renvoie les mêmes résultats.
+`frontend/src/demo/visitor.test.tsx` teste le parcours visiteur du build normal : entrée sans compte, données
+servies sans aucun appel au backend, écriture refusée, bandeau, « Quit » et « Create an account ».
 
 ```bash
 cd frontend && npm test

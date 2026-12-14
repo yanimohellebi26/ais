@@ -65,8 +65,3 @@ export function makeDemoToken(userId: number): string {
         "demo",
     ].join(".");
 }
-
-export async function demoLogin(login: (token: string) => void): Promise<void> {
-    const ds = await loadDemoDataset();
-    login(makeDemoToken(ds.user.id));
-}
