@@ -11,7 +11,8 @@ import { useApi } from "../../hooks/useApi";
 import { toast } from 'react-toastify';
 import { ArrowLeft, Ship } from "lucide-react";
 import { useLastVisitedRoute } from "../../hooks/useLastVisitedRoute";
-import { IS_DEMO, demoLogin } from "../../demo/demoApi";
+import { IS_DEMO } from "../../demo/demoApi";
+import { clearVisitorMode, enterVisitorMode } from "../../demo/visitor";
 
 type LoginForm = {
     email: string;
@@ -46,9 +47,9 @@ const Login = () => {
         setError(null);
     };
 
-    const enterDemo = async () => {
+    const exploreAsVisitor = async () => {
         try {
-            await demoLogin(login);
+            await enterVisitorMode(login);
             navigate('/dashboard', { replace: true });
         } catch {
             toast.error("Demo data could not be loaded");
@@ -74,8 +75,8 @@ const Login = () => {
                         No account needed. You will browse the app as a maritime expert, on real NOAA AIS data
                         (2,000 vessels, January 4, 2023), read-only.
                     </P>
-                    <Button onClick={enterDemo} className="w-full px-4 py-2 rounded-md btn btn-primary">
-                        Enter the demo
+                    <Button onClick={exploreAsVisitor} className="w-full px-4 py-2 rounded-md btn btn-primary">
+                        Explore as a visitor
                     </Button>
                 </FormWrapper>
             </div>
@@ -85,6 +86,8 @@ const Login = () => {
     const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         setError(null);
+        // Une vraie connexion quitte le mode visiteur : la requête doit partir vers l'API.
+        clearVisitorMode();
 
         try {
             const data = await api<LoginResponse>(`/api/v1/auth/login`, {
@@ -164,6 +167,17 @@ const Login = () => {
                 {error && (
                     <p className="mt-4 text-center text-sm text-error">{error}</p>
                 )}
+
+                <div className="divider text-sm text-base-content/60">or</div>
+                <Button
+                    onClick={exploreAsVisitor}
+                    className="w-full px-4 py-2 rounded-md btn btn-outline btn-primary"
+                >
+                    Explore as a visitor
+                </Button>
+                <P className="mt-2 text-center text-xs text-base-content/60">
+                    No account needed: sample NOAA data, read-only.
+                </P>
 
                 <div className="flex font-bold mt-4 items-center text-sm">
                     <Button

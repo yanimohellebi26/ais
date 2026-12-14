@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/yanimohellebi26/ais/actions/workflows/ci.yml/badge.svg)](https://github.com/yanimohellebi26/ais/actions/workflows/ci.yml)
 
-**Démo en ligne : <https://sea-sight-delta.vercel.app>** — sans compte ni installation (bouton « Enter the demo »). Le tableau de bord y tourne hors ligne sur un échantillon réel de la NOAA (2 000 navires, 4 janvier 2023) : les réponses de l'API sont recalculées dans le navigateur, en lecture seule. La console ETL, l'administration, les ports et les aires protégées demandent la stack complète. Détails : [`docs/demo/`](docs/demo/README.md).
+**Démo en ligne : <https://sea-sight-delta.vercel.app>** — sans compte ni installation (bouton « Explore as a visitor »). Le tableau de bord y tourne hors ligne sur un échantillon réel de la NOAA (2 000 navires, 4 janvier 2023) : les réponses de l'API sont recalculées dans le navigateur, en lecture seule. La console ETL, l'administration, les ports et les aires protégées demandent la stack complète. Le même mode visiteur existe dans la stack complète, à côté de la connexion, sans rien lire ni écrire dans la base. Détails : [`docs/demo/`](docs/demo/README.md).
 
 ![Carte du trafic de Sea Sight](docs/images/dashboard_map.png)
 

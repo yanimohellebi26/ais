@@ -1,0 +1,6 @@
+# Vercel reconstruit le site à partir des sources (npm ci puis npm run build:demo).
+node_modules
+dist
+dist-*
+.env*
+.vercel
