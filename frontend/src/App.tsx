@@ -8,10 +8,13 @@ import Dashboard from "./pages/Dashboard/Dashboard";
 import {ProtectedRoute} from "./components/ProtectedRoute";
 import 'react-toastify/dist/ReactToastify.css';
 import {ToastContainer} from "react-toastify";
+import { DemoBanner } from "./demo/DemoBanner";
+import { IS_DEMO } from "./demo/demoApi";
 
 const App: React.FC = () => {
   return (
     <Router>
+        <DemoBanner />
         <ToastContainer
             position="top-right"
             autoClose={3000}
@@ -27,7 +30,7 @@ const App: React.FC = () => {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />}/>  
+        <Route path="/register" element={IS_DEMO ? <Navigate to="/login" replace /> : <Register />}/>
         <Route  
             path="/dashboard/*"
             element={

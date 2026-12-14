@@ -13,8 +13,9 @@ interface Props {
 
 const TrafficDensityLayer: React.FC<Props> = ({ gridSize, filters }) => {
     const { current: map } = useMap();
-    if (!map) return null;
 
+    // Les hooks doivent être appelés à chaque rendu, avant tout return conditionnel
+    // (useTrafficDensity et useMapHover gèrent eux-mêmes une carte absente).
     const { geoJson, stats } = useTrafficDensity({ map, gridSize, filters });
 
     const { tooltipData } = useMapHover<any>(
@@ -28,7 +29,7 @@ const TrafficDensityLayer: React.FC<Props> = ({ gridSize, filters }) => {
         }), [])
     );
 
-    if (!geoJson || !stats || geoJson.features.length == 0) return null;
+    if (!map || !geoJson || !stats || geoJson.features.length == 0) return null;
 
     const normalizedDensity: any = [
         "/",

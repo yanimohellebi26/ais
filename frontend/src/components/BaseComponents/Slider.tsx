@@ -16,7 +16,6 @@ const Slider: React.FC<SliderProps> = ({
   max,
   step = 1,
   value,
-  width = 500,
   onChange,
 }) => {
 

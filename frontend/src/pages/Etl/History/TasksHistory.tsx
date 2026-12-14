@@ -38,7 +38,7 @@ const TasksHistory: React.FC<Props> = ({tasks, fetch}) => {
     const handleRevokeTask = async (taskId: string) => {
         if(!taskId) return;
         try {
-            const response = await api(`/tasks/${taskId}/revoke`, {
+            await api(`/tasks/${taskId}/revoke`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
             });

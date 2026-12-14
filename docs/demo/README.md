@@ -1,0 +1,60 @@
+# Démo hors ligne
+
+La démo publiée est le frontend React compilé avec `VITE_DEMO=true` (`npm run build:demo` dans `frontend/`).
+Elle tourne sans backend, sans compte et sans clé : les appels à l'API Spring Boot sont interceptés par
+`frontend/src/demo/demoApi.ts` et calculés dans le navigateur par `frontend/src/demo/engine.ts`, qui reprend la
+logique des services et des requêtes SQL du backend (densité de trafic, présence par pays, statistiques par
+type, saisonnalité, positions, recherche de navires).
+
+## Ce qui est inclus
+
+- **Données** : `frontend/public/demo/ais-demo.json` (2,2 Mo), tiré du fichier journalier NOAA MarineCadastre
+  du 4 janvier 2023 (`AIS_2023_01_04.zip`, domaine public). 2 000 navires tirés au hasard (graine 42) parmi
+  ceux qui ont au moins 30 messages, un message par tranche de 5 minutes, puis chargés par les vrais
+  pipelines ETL du projet (`load-vessels`, `load-positions`, `load-trajectories`) : 1 998 navires,
+  33 948 positions et 608 trajectoires après filtrage.
+- **Pages** : carte, analyses, liste et fiches des navires, en lecture seule, avec le rôle d'expert maritime.
+- **Absent** : la console ETL et l'administration (elles pilotent les services Python ou modifient des
+  comptes), ainsi que les ports, routes portuaires et aires protégées, qui viennent de jeux de données
+  externes non inclus. La démo l'indique dans l'interface.
+
+## Vérification
+
+`frontend/src/demo/engine.test.ts` rejoue 47 réponses enregistrées sur la vraie API (backend + PostgreSQL/PostGIS)
+chargée avec le même échantillon, et vérifie que le moteur de la démo renvoie les mêmes résultats :
+
+```bash
+cd frontend && npm test
+```
+
+## Régénérer les données
+
+Les scripts de ce dossier ont produit les fichiers publiés. Il faut le zip NOAA du jour voulu
+(<https://coast.noaa.gov/htdata/CMSP/AISDataHandler/2023/index.html>) et Docker.
+
+```bash
+# 1. Échantillon (environ 400 000 lignes pour 2 000 navires)
+python -I docs/demo/subsample.py AIS_2023_01_04.zip AIS_DEMO.csv 2000 5
+
+# 2. Base, migrations et API, puis chargement par les pipelines ETL
+export DEMO_JWT_SECRET=$(openssl rand -base64 48) DEMO_CSV=$PWD/AIS_DEMO.csv DEMO_OUT=$PWD/demo-out
+docker compose -f docs/demo/compose.demo.yml up -d db flyway backend
+docker compose -f docs/demo/compose.demo.yml --profile load run --rm etl-load
+
+# 3. Export de la base (dans l'image ETL, sur le réseau de la pile)
+docker compose -f docs/demo/compose.demo.yml --profile load run --rm etl-load \
+  python /scripts/export_db.py /out/db_export.json
+
+# 4. Données de référence et réponses témoins de l'API (crée un compte de démonstration local)
+DEMO_PASSWORD='un-mot-de-passe-local' python docs/demo/record_api.py demo-out/api_ref.json \
+  frontend/src/demo/__fixtures__/api_responses.json
+
+# 5. Assemblage du jeu de données de la démo
+python -I docs/demo/build_bundle.py demo-out/api_ref.json demo-out/db_export.json \
+  frontend/public/demo/ais-demo.json
+
+docker compose -f docs/demo/compose.demo.yml down -v
+```
+
+`api_client.py` est le petit client HTTP partagé par `record_api.py` ; lancé seul, il affiche la forme des
+réponses des principaux endpoints.

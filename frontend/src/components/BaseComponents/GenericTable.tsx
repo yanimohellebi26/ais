@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import { useReactTable, getCoreRowModel, ColumnDef, flexRender, SortingState, getSortedRowModel} from "@tanstack/react-table";
 
 type GenericTableProps<T> = {
@@ -52,7 +52,7 @@ export const GenericTable = <T,>({
                 ))}
                 </thead>
                 <tbody>
-                {table.getRowModel().rows.map((row, rowIndex) => (
+                {table.getRowModel().rows.map((row) => (
                     <tr
                     key={row.id}
                     >

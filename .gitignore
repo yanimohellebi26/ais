@@ -2,4 +2,10 @@
 *.csv
 *.iml
 *.env
+.env
 .mcp.json
+
+# Artefacts d'entraînement (poids, pickles) : distribués via une release GitHub, pas dans le dépôt
+*.pth
+*.pt
+*.pkl

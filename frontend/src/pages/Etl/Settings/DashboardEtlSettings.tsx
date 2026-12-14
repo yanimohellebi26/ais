@@ -16,7 +16,9 @@ const DashboardEtlSettings: React.FC = () => {
                     headers: { "Content-Type": "application/json" },
                 });
                 setIsSuperUser(response)
-            } catch {}
+            } catch {
+                // Échec de la vérification : isSuperUser reste à false, la section super-utilisateur reste masquée
+            }
         };
         fetchSuperUser();
     }, []);

@@ -13,7 +13,7 @@ import {useLoading} from "../../../context/LoadingContext";
 
 const DashboardShipsMyShips: React.FC = () => {
     const [vessels,setVessels] = useState<Vessel[]>([]);
-    const {loading, setLoading} = useLoading();
+    const {setLoading} = useLoading();
     const [search,setSearch] = useState<string>("");
     const api = useApi();
     const {userData} = useCurrentUser();

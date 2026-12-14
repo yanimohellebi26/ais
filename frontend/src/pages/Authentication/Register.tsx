@@ -6,8 +6,6 @@ import TitleH1 from "../../components/BaseComponents/TitleH1";
 import TitleH2 from "../../components/BaseComponents/TitleH2";
 import P from "../../components/BaseComponents/P";
 import SelectRole from "./SelectRole";
-import arrowLeft from "../../assets/arrow-left.svg";
-import shipIcon from "../../assets/ship-icon.svg";
 import { useNavigate } from "react-router-dom";
 import {toast} from "react-toastify";
 import {ArrowLeft, Ship} from "lucide-react";

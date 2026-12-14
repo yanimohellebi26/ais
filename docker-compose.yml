@@ -139,7 +139,8 @@ services:
     networks:
       - ais-net
     healthcheck:
-      test: [ "CMD-SHELL", "curl -f http://localhost:8000/health || exit 1" ]
+      # python:3.12-slim n'embarque pas curl
+      test: [ "CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=4)" ]
       interval: 30s
       timeout: 5s
       retries: 3

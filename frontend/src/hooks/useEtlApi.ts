@@ -1,8 +1,11 @@
 import { useEtlAuth } from "../context/EtlAuthContext";
 import { etlApiEmitter } from "./useEtlApiEmitter";
 
+import { IS_DEMO } from "../demo/demoApi";
+
 const ETL_API_BASE_URL = import.meta.env.VITE_ETL_API_URL?.replace(/\/$/, "");
-if (!ETL_API_BASE_URL) throw new Error("Missing VITE_ETL_API_URL env variable");
+// La démo hors ligne n'embarque pas l'API ETL : ses pages sont remplacées par un message.
+if (!ETL_API_BASE_URL && !IS_DEMO) throw new Error("Missing VITE_ETL_API_URL env variable");
 
 type ApiOptions = Omit<RequestInit, "body"> & {
     body?: any;
