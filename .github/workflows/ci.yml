@@ -88,5 +88,9 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - name: Lint (ESLint)
         run: npm run lint
+      - name: Tests (Vitest, moteur de la démo hors ligne)
+        run: npm test
       - name: Build (Vite)
         run: npm run build
+      - name: Build de la démo hors ligne
+        run: npm run build:demo

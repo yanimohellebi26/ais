@@ -7,6 +7,8 @@ import DashboardAdminPage from "../Admin/DashboardAdminPage";
 import DashboardEtl from "../Etl/DashboardEtl";
 import DashboardMap from "../Map/DashboardMap";
 import DashboardAnalytics from "../Analytics/DashboardAnalytics";
+import { IS_DEMO } from "../../demo/demoApi";
+import { DemoUnavailable } from "../../demo/DemoBanner";
 
 const Dashboard: React.FC = () => {
     return (
@@ -14,8 +16,8 @@ const Dashboard: React.FC = () => {
             <Route path="/" element={<DashboardLayout />}>
                 <Route index element={<DashboardHome />} />
                 <Route path="ships/*" element={<DashboardShips />} />
-                <Route path="admin/*" element={<DashboardAdminPage />}/>
-                <Route path="etl/*" element={<DashboardEtl />}></Route>
+                <Route path="admin/*" element={IS_DEMO ? <DemoUnavailable feature="Administration" /> : <DashboardAdminPage />}/>
+                <Route path="etl/*" element={IS_DEMO ? <DemoUnavailable feature="The ETL console" /> : <DashboardEtl />}></Route>
                 <Route path="map/*" element={<DashboardMap />}></Route>
                 <Route path="analytics/*" element={<DashboardAnalytics />}></Route>
             </Route>

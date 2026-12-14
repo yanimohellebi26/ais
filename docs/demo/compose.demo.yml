@@ -1,0 +1,78 @@
+# Stack réduite qui produit les données de la démo hors ligne (voir README.md).
+# Usage depuis la racine du dépôt :
+#   DEMO_JWT_SECRET=$(openssl rand -base64 48) DEMO_CSV=$PWD/AIS_DEMO.csv \
+#     docker compose -f docs/demo/compose.demo.yml up -d db flyway backend
+name: ais-demo
+services:
+  db:
+    build: ../../db
+    environment:
+      POSTGRES_DB: ais
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres # base jetable, non exposée hors de la machine
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d ais"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    mem_limit: 1g
+  flyway:
+    image: flyway/flyway
+    restart: "no"
+    volumes:
+      - ../../db/migrations:/flyway/sql:ro
+    command: -connectRetries=10 -url=jdbc:postgresql://db:5432/ais -user=postgres -password=postgres migrate
+    depends_on:
+      db:
+        condition: service_healthy
+  backend:
+    build: ../../backend
+    restart: "no"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/ais
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres
+      SPRING_PROFILES_ACTIVE: dev
+      JWT_SECRET: ${DEMO_JWT_SECRET:?définir DEMO_JWT_SECRET (openssl rand -base64 48)}
+      JWT_EXPIRATION: "86400000"
+      JAVA_OPTS: -Xmx384m
+    ports:
+      - 127.0.0.1:28080:8080
+    depends_on:
+      flyway:
+        condition: service_completed_successfully
+    mem_limit: 768m
+  # Chargement de l'échantillon par les pipelines ETL du projet, puis export (profil « load »).
+  etl-load:
+    build:
+      context: ../../etl
+      dockerfile: docker/Dockerfile-worker
+    restart: "no"
+    profiles: [load]
+    environment:
+      ENV_MODE: docker
+      PIPELINES_FILE_YAML: /app/pipelines.yaml
+      POSTGRES_HOST: db
+      DB_HOST: db
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: ais
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      REDIS_URL: redis://redis:6379/0
+    volumes:
+      - ${DEMO_CSV:?définir DEMO_CSV (CSV produit par subsample.py)}:/tmp/AIS_DEMO.csv:ro
+      - ./:/scripts:ro
+      - ${DEMO_OUT:-./out}:/out
+    command:
+      - sh
+      - -c
+      - >-
+        python -c 'from cli.cli import cli; cli()' run-pipeline -p load-vessels -f /tmp/AIS_DEMO.csv &&
+        python -c 'from cli.cli import cli; cli()' run-pipeline -p load-positions -f /tmp/AIS_DEMO.csv &&
+        python -c 'from cli.cli import cli; cli()' run-pipeline -p load-trajectories
+    mem_limit: 1536m
+volumes:
+  db_data:
+    name: ais-demo-db-data

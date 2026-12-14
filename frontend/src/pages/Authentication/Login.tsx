@@ -11,6 +11,7 @@ import { useApi } from "../../hooks/useApi";
 import { toast } from 'react-toastify';
 import { ArrowLeft, Ship } from "lucide-react";
 import { useLastVisitedRoute } from "../../hooks/useLastVisitedRoute";
+import { IS_DEMO, demoLogin } from "../../demo/demoApi";
 
 type LoginForm = {
     email: string;
@@ -44,6 +45,42 @@ const Login = () => {
         setFormData((prev) => ({ ...prev, [name]: value }));
         setError(null);
     };
+
+    const enterDemo = async () => {
+        try {
+            await demoLogin(login);
+            navigate('/dashboard', { replace: true });
+        } catch {
+            toast.error("Demo data could not be loaded");
+        }
+    };
+
+    if (IS_DEMO) {
+        return (
+            <div className="min-h-screen bg-base-100 py-10 flex flex-col items-center">
+                <div className="flex justify-center w-full max-w-md mb-4 text-center ">
+                    <Button onClick={() => navigate("/")} className="flex gap-2 items-center btn btn-ghost ">
+                        <ArrowLeft />
+                        Back to Home
+                    </Button>
+                </div>
+                <div className="w-full max-w-md flex justify-center gap-4 items-start pb-5">
+                    <Ship className="text-primary w-8 h-8"/>
+                    <TitleH1 className="text-base-content">SeaSight</TitleH1>
+                </div>
+                <FormWrapper>
+                    <TitleH2 className="mb-2 text-center font-bold">Offline demo</TitleH2>
+                    <P className="mb-4 text-center">
+                        No account needed. You will browse the app as a maritime expert, on real NOAA AIS data
+                        (2,000 vessels, January 4, 2023), read-only.
+                    </P>
+                    <Button onClick={enterDemo} className="w-full px-4 py-2 rounded-md btn btn-primary">
+                        Enter the demo
+                    </Button>
+                </FormWrapper>
+            </div>
+        );
+    }
 
     const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
