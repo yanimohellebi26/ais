@@ -172,6 +172,8 @@ Ma part (Yani Mohellebi) :
 
 Le pipeline ETL, la carte et les modules d'analyse sont pour l'essentiel le travail des autres membres de l'équipe.
 
-## Licence
+## Données et licence
 
-[MIT](LICENSE), au nom des contributeurs du projet. Les données AIS ne sont pas incluses : ce sont les données ouvertes publiées par la NOAA (MarineCadastre.gov), téléchargées par l'ETL.
+Les données AIS ne sont pas incluses, hormis de petits échantillons : ce sont les données ouvertes publiées par la NOAA (MarineCadastre.gov), téléchargées par l'ETL.
+
+Le code est celui d'une équipe de neuf contributeurs ; aucune licence n'est encore attachée au dépôt, en attendant l'accord de tous les coauteurs.
