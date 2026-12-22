@@ -7,10 +7,10 @@ const Footer = () => {
             <div className="max-w-7xl mx-auto text-center">
                 <div className="flex items-center justify-center space-x-2 mb-4">
                     <Ship className="h-8 w-8 text-primary" />
-                    <span className="text-xl font-semibold">AIS Tracker</span>
+                    <span className="text-xl font-semibold">Sea Sight</span>
                 </div>
                 <p className="text-base">
-                    Advanced Maritime Traffic Tracking and Analysis Platform
+                    Maritime traffic analysis from public NOAA AIS data. University team project.
                 </p>
             </div>
         </footer>

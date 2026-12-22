@@ -7,7 +7,7 @@ const Footer = () => {
                 <div className="grid lg:grid-cols-2 gap-12 items-center">
                     <div>
                         <h2 className="text-3xl font-bold text-base-content mb-6">
-                            Advanced Maritime Analytics
+                            What You Can Do
                         </h2>
                         <div className="space-y-4">
                             <div className="flex items-start space-x-3">
@@ -15,8 +15,8 @@ const Footer = () => {
                                     <div className="w-2 h-2 bg-base-100 rounded-full"></div>
                                 </div>
                                 <div>
-                                    <h4 className="font-semibold text-base-content">Real-time Vessel Tracking</h4>
-                                    <p className="text-base-content">Monitor ship positions and movements with live AIS data</p>
+                                    <h4 className="font-semibold text-base-content">Traffic Map</h4>
+                                    <p className="text-base-content">See the last recorded position of each vessel in the loaded files, with filters and traffic density</p>
                                 </div>
                             </div>
                             <div className="flex items-start space-x-3">
@@ -24,8 +24,8 @@ const Footer = () => {
                                     <div className="w-2 h-2 bg-base-100 rounded-full"></div>
                                 </div>
                                 <div>
-                                    <h4 className="font-semibold text-base-content">Route Optimization</h4>
-                                    <p className="text-base-content">Analyze traffic patterns and optimize maritime routes</p>
+                                    <h4 className="font-semibold text-base-content">Vessel Records</h4>
+                                    <p className="text-base-content">Search vessels by name or MMSI and compare their identity, type and dimensions</p>
                                 </div>
                             </div>
                             <div className="flex items-start space-x-3">
@@ -33,8 +33,8 @@ const Footer = () => {
                                     <div className="w-2 h-2 bg-base-100 rounded-full"></div>
                                 </div>
                                 <div>
-                                    <h4 className="font-semibold text-base-content">Performance Analytics</h4>
-                                    <p className="text-base-content">Comprehensive reporting and analytics dashboard</p>
+                                    <h4 className="font-semibold text-base-content">Traffic Analytics</h4>
+                                    <p className="text-base-content">Compare presence by country, vessel types, seasonality and traffic density</p>
                                 </div>
                             </div>
                         </div>
