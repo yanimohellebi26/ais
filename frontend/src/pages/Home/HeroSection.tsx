@@ -26,7 +26,8 @@ const HeroSection = () => {
                         <span className="block text-primary">(AIS)</span>
                     </h1>
                     <p className="text-lg text-base-content mb-8 leading-relaxed">
-                        Advanced vessel tracking and maritime analytics platform...
+                        Sea Sight loads the daily AIS files published by NOAA for US waters and turns them into a
+                        traffic map, vessel records and traffic statistics.
                     </p>
                     <div className="flex flex-wrap gap-4">
                         <Button className="btn btn-xl btn-primary" onClick={() => navigate("dashboard")}>
@@ -40,7 +41,8 @@ const HeroSection = () => {
                         </Button>
                     </div>
                     <p className="mt-3 text-sm text-base-content/70">
-                        No account needed to explore: real NOAA sample data, read-only.
+                        No account needed to explore: read-only sample of real NOAA MarineCadastre data,
+                        2,000 vessels on January 4, 2023.
                     </p>
                 </div>
                 <img

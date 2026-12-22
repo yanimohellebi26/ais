@@ -1,6 +1,10 @@
 # Analyse du 1er Entraînement AIS + Plan d'action `train_eco_v2.py`
 
 > Généré le 2026-03-03 | Basé sur `eco_output_final/`, PostgreSQL `ais`, notebooks EDA
+>
+> **Révisé le 2026-12-22** : diagnostic corrigé d'après le journal, erreur de projection et fuite entre navires
+> ajoutées (section 3), gains annoncés marqués comme hypothèses (section 7). Le code des sections 5 et 6 est le plan
+> d'origine ; le script écrit, `train_eco_v2.py`, s'en écarte : voir la section 6 bis.
 
 ---
 
@@ -10,7 +14,8 @@
 | Paramètre | Valeur |
 |-----------|--------|
 | Script | `train_eco.py` |
-| Données | `ais_data.csv` — 22,250,708 lignes |
+| Données chargées | `ais_data.csv` — 22 250 708 positions, 21 014 navires |
+| Données gardées après filtrage | 13 152 867 positions (59,1 %), 18 524 navires, 53 986 trajectoires |
 | GPU | 2x NVIDIA L40S 44 GB (DataParallel désactivé → 1 GPU) |
 | Batch size | 16,384 |
 | Hidden dim | 512 |
@@ -37,13 +42,19 @@
 ```
 Epoch  1 : TrainL=5.03  ValL=1.53  ADE=5052m  FDE=5494m
 Epoch  4 : TrainL=3.74  ValL=1.28  ← BEST VAL LOSS
-Epoch  6 : TrainL=3.61  ValL=1.45  ADE=4279m  ← Val remonte
+Epoch  6 : TrainL=3.61  ValL=1.45  ADE=4279m  ← la perte de val remonte, l'ADE de val baisse
 Epoch 11 : TrainL=3.33  ValL=1.50  ADE=3866m
 Epoch 16 : TrainL=3.02  ValL=1.49  ADE=3039m
 Epoch 21 : TrainL=2.87  ValL=1.53  ADE=2794m
 Epoch 24 : TrainL=2.82  ValL=1.54  → EARLY STOP
 ```
-**Diagnostic : overfitting classique.** Le train loss descend mais la val loss stagne/remonte dès l'epoch 5.
+**Constat.** Le point de contrôle est choisi sur une perte de validation qui remonte après l'époque 4 (1,28, puis environ
+1,5), alors que l'ADE de validation baisse à chacune de ses cinq mesures : 5 053, 4 280, 3 866, 3 040 puis 2 794 m à
+l'époque 21. L'époque 4 est donc retenue alors que l'erreur en mètres diminuait encore à l'arrêt.
+
+Un surapprentissage n'est ni démontré ni exclu : la perte de validation remonte pendant que celle d'entraînement baisse,
+mais l'erreur de position, elle, s'améliore. Que la perte d'entraînement reste au-dessus de celle de validation
+s'explique au moins en partie par le dropout, actif seulement à l'entraînement.
 
 ---
 
@@ -52,8 +63,8 @@ Epoch 24 : TrainL=2.82  ValL=1.54  → EARLY STOP
 ### Vue d'ensemble
 | Métrique | Valeur |
 |----------|--------|
-| Total positions | 22,250,708 |
-| Navires uniques | 21,014 |
+| Total positions (avant filtrage) | 22,250,708 |
+| Navires uniques (avant filtrage) | 21,014 |
 | Période | 2024-01-01 → 2024-01-06 (6 jours) |
 | Étendue Lon | [-174.26, 147.34] |
 | Étendue Lat | [0.07, 85.18] |
@@ -112,6 +123,17 @@ Epoch 24 : TrainL=2.82  ValL=1.54  → EARLY STOP
 
 ## 3. Problèmes identifiés
 
+Les colonnes « Impact » sont des hypothèses : aucun de ces effets n'a été mesuré séparément.
+
+### Défauts trouvés à la relecture du code (2026-12-22)
+
+| Défaut | Où | Conséquence établie | Effet sur l'ADE |
+|---|---|---|---|
+| **Projection UTM zone 31** (méridien 3° E, Europe de l'Ouest) appliquée à des données américaines | `train_eco.py:79`, utilisée aux lignes 187, 265 et 317 | distances fausses : sur un échantillon NOAA du 4 janvier 2023 (240 611 couples de messages consécutifs, navires à plus de 2 nœuds), distance UTM 31 / distance d'après le SOG moyen = 1,87 en médiane, contre 1,00 en haversine. Elle fausse la vitesse recalculée, donnée au modèle, et déclenche des corrections de position (1 636 300 dans `train.log`, cumulées sur trois passes) | non mesuré : les entrées `dx`/`dy` viennent d'un calcul local, pas de l'UTM |
+| **Découpage par trajectoire** et non par navire | `train_eco.py:349-350` | un même navire peut être dans l'entraînement et dans le test (53 986 trajectoires pour 18 524 navires) | non mesuré |
+| **Interpolation à cheval** sur l'entrée et la cible | `resample_trajectory` | une minute sans message en fin d'entrée est interpolée avec le message suivant, donc futur | non mesuré |
+| **Aucune référence** | — | l'ADE n'est comparé ni à un navire immobile ni à une vitesse constante | `evaluate_baselines.py`, à exécuter |
+
 ### P0 — Critiques (bloquants)
 
 | # | Problème | Impact |
@@ -119,7 +141,7 @@ Epoch 24 : TrainL=2.82  ValL=1.54  → EARLY STOP
 | 1 | **Scaler catastrophique** : σ=51,083m → signal noyé | ADE ×10 |
 | 2 | **Feature `dt` constante** (60s après rééchantillonnage) | Bruit pur |
 | 3 | **SOG filter trop laxiste** (≥ 0.1 kn) : 50% de bateaux stationnaires | Apprend du bruit |
-| 4 | **Tug/Pleasure dominent** (57%) : trajectoires erratiques | Overfitting sur le mauvais signal |
+| 4 | **Tug/Pleasure dominent** (57%) : trajectoires erratiques | Apprend un signal peu prévisible |
 
 ### P1 — Architecture
 
@@ -167,7 +189,7 @@ Epoch 24 : TrainL=2.82  ValL=1.54  → EARLY STOP
 - **Haversine loss** — distance géodésique directe
 - **Cross-Entropy multi-résolution** — TrAISformer (discrétisation)
 
-### Benchmarks ADE attendus
+### Cibles d'ADE (hypothèses de travail, non mesurées sur nos données)
 | Horizon prédiction | ADE cible |
 |-------------------|-----------|
 | 10 min (notre cas) | **< 200 m** |
@@ -181,7 +203,7 @@ Epoch 24 : TrainL=2.82  ValL=1.54  → EARLY STOP
 
 ## 5. Plan d'action `train_eco_v2.py`
 
-### Phase 1 — Données propres (P0, impact ×10)
+### Phase 1 — Données propres (P0, impact supposé ×10)
 
 ```python
 # 1. Filtrage strict des données
@@ -196,7 +218,7 @@ df = df[df["vessel_group"].isin(["Cargo", "Tanker",    # Types à trajectoires r
 # (au lieu du gap fixe 600s actuel)
 ```
 
-### Phase 2 — Feature engineering (P1, impact ×2-3)
+### Phase 2 — Feature engineering (P1, impact supposé ×2-3)
 
 ```python
 # Nouvelles features (de 6 → 11)
@@ -221,7 +243,7 @@ feats = [
 # vessel_group → entier : Cargo=0, Tanker=1, Passenger=2, ...
 ```
 
-### Phase 3 — Architecture améliorée (P2, impact ×2)
+### Phase 3 — Architecture améliorée (P2, impact supposé ×2)
 
 ```python
 class AISTransformerV2(nn.Module):
@@ -277,7 +299,7 @@ class SinusoidalPositionalEncoding(nn.Module):
         return x + self.pe[:, :x.size(1)]
 ```
 
-### Phase 4 — Loss function (P2, impact ×1.5)
+### Phase 4 — Loss function (P2, impact supposé ×1.5)
 
 ```python
 class PhysicsAwareLoss(nn.Module):
@@ -306,7 +328,7 @@ class PhysicsAwareLoss(nn.Module):
         return self.pos_w * pos_loss + self.physics_w * physics_loss
 ```
 
-### Phase 5 — Training loop (P2, impact ×1.3)
+### Phase 5 — Training loop (P2, impact supposé ×1.3)
 
 ```python
 # Scheduler : Cosine Annealing au lieu de ReduceLROnPlateau
@@ -364,11 +386,30 @@ scaler_sog = StandardScaler()  # fitter sur sog, delta_sog séparément
 
 ---
 
-## 7. Résultats attendus
+## 6 bis. Ce que fait `train_eco_v2.py`
 
-| Étape | ADE attendu | Gain |
+| Aspect | Choix |
+|---|---|
+| Distances | haversine et plan tangent local, plus de projection UTM |
+| Repère | positions relatives au dernier point observé, axe aligné sur la vitesse récente |
+| Sortie | écart à la vitesse constante, à chaque minute jusqu'à 60 minutes |
+| Découpage | par navire (MMSI), dernier jour réservé au test |
+| Interpolation | jamais entre l'entrée et la cible ; les minutes concernées sont masquées |
+| Navires | tous les types, avec un résultat par type ; les fenêtres à moins de 2 nœuds de moyenne en entrée sont écartées |
+| Point de contrôle | meilleur ADE de validation à 60 minutes |
+| Références | navire immobile, vitesse constante sur 5 minutes, SOG et cap du dernier message |
+
+Il n'a tourné que sur un petit échantillon, pour vérifier le code. L'entraînement complet reste à faire.
+
+---
+
+## 7. Hypothèses de gain (non mesurées)
+
+Ces valeurs ont été avancées avant toute expérience. Aucune n'est un résultat.
+
+| Étape | ADE supposé | Gain supposé |
 |-------|------------|------|
-| v1 (actuel) | 4,419 m | — |
+| v1 (mesuré) | 4,419 m | — |
 | + Données propres (SOG≥2, Cargo/Tanker/Passenger) | ~800 m | ×5.5 |
 | + Déplacements relatifs + scaler corrigé | ~300 m | ×14 |
 | + Nouvelles features (Δsog, Δcog, heading, heure) | ~200 m | ×22 |
@@ -376,7 +417,7 @@ scaler_sog = StandardScaler()  # fitter sur sog, delta_sog séparément
 | + Physics loss + Huber + augmentation | **~80-120 m** | **×37-55** |
 
 > **Cible : ADE < 200 m** pour une prédiction à 10 min (horizon de 10 steps à 1 min/step)
-> Cela correspond aux benchmarks SOTA pour des horizons courts.
+> C'est un objectif, pas un résultat. Le premier critère est de battre la vitesse constante sur les mêmes fenêtres.
 
 ---
 

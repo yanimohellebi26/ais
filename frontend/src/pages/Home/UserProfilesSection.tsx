@@ -6,25 +6,25 @@ const UserProfilesSection = () => {
     const userProfiles = [
         {
             title: "Ship Owner",
-            description: "Manage your fleet, track vessels, and optimize operations",
+            description: "Claim your vessels with supporting documents, view your fleet and assign captains",
             icon: Ship,
             color: "bg-blue-100 text-blue-700"
         },
         {
             title: "Captain",
-            description: "Monitor vessel status, navigate routes, and ensure safety",
+            description: "Find the vessels assigned to you, with their details and position on the map",
             icon: Users,
             color: "bg-green-100 text-green-700"
         },
         {
             title: "Maritime Expert",
-            description: "Analyze maritime data, optimize routes, and provide insights",
+            description: "Study traffic density, seasonality and presence by country",
             icon: BarChart3,
             color: "bg-slate-100 text-slate-700"
         },
         {
             title: "Financial Analyst",
-            description: "Track costs, analyze performance, and generate reports",
+            description: "Consult the traffic statistics by vessel type, country and period",
             icon: DollarSign,
             color: "bg-emerald-100 text-emerald-700"
         }
@@ -34,10 +34,10 @@ const UserProfilesSection = () => {
             <div className="max-w-7xl mx-auto">
                 <div className="text-center mb-12">
                     <h2 className="text-4xl font-bold text-base-content mb-4">
-                        Built for Every Maritime Professional
+                        One Workspace per Role
                     </h2>
                     <p className="text-lg text-base-content max-w-2xl mx-auto">
-                        Our platform serves different roles in the maritime industry with tailored features and insights
+                        Every account sees the map and the vessel list; each role adds its own pages
                     </p>
                 </div>
 

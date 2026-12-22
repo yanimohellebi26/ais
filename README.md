@@ -27,7 +27,7 @@ Chaque navire équipé d'un transpondeur AIS diffuse sa position, sa vitesse et 
 - **Pilotage de l'ETL depuis l'interface** : lancement de pipelines, téléversement de fichiers, historique des tâches, journaux en direct (WebSocket), gestion des clés d'API.
 - **Comptes et rôles** : inscription, authentification JWT, cinq rôles (`ADMIN`, `OWNER`, `CAPTAIN`, `MARITIME_EXPERT`, `FINANCIAL_ANALYST`).
 - **Supervision** : métriques Spring Boot, PostgreSQL et conteneurs collectées par Prometheus, affichées dans Grafana.
-- **Prédiction de trajectoire** : modèle hybride LSTM + Transformer entraîné sur GPU (voir plus bas).
+- **Prédiction de trajectoire** (travail de recherche dans `notebooks/`, pas encore intégré à l'application) : modèle hybride LSTM + Transformer entraîné sur GPU (voir plus bas).
 
 ### Captures
 
@@ -73,7 +73,8 @@ Les pipelines ETL sont décrits dans [`etl/pipelines.yaml`](etl/pipelines.yaml) 
 | Élément | Valeur |
 |---|---|
 | Script | [`notebooks/train_eco.py`](notebooks/train_eco.py) |
-| Données | NOAA, 1er au 6 janvier 2024 : 22,25 M positions, 21 014 navires, 53 986 trajectoires |
+| Données chargées | NOAA, 1er au 6 janvier 2024 : 22,25 M positions, 21 014 navires |
+| Données gardées après filtrage | 13,15 M positions, 18 524 navires, 53 986 trajectoires |
 | Découpage | par trajectoire, 70 / 15 / 15 % (≈ 7,0 M / 1,5 M / 1,5 M séquences) |
 | Entrées | 6 variables par pas : déplacements `dx`, `dy` en mètres depuis le premier point, vitesse normalisée, `sin`/`cos` du cap, `dt` |
 | Architecture | projection linéaire, LSTM bidirectionnel (2 couches), encodeur Transformer (4 couches, 8 têtes) avec connexion résiduelle, 512 dimensions cachées, 15,9 M paramètres |
@@ -92,7 +93,15 @@ Les pipelines ETL sont décrits dans [`etl/pipelines.yaml`](etl/pipelines.yaml) 
 | FDE, erreur à 10 minutes | 4 774 m |
 | Erreur moyenne de vitesse | 5,1 nœuds |
 
-Ces chiffres sont ceux d'une première version, pas d'un modèle abouti. La perte de validation ne baisse plus après l'époque 4 alors que la perte d'entraînement continue de descendre. Le point de contrôle est choisi sur cette perte, alors que l'ADE de validation continue de baisser (2,8 km à l'époque 21). Le diagnostic et le plan de la version suivante sont dans [`notebooks/ANALYSE_ET_PLAN_V2.md`](notebooks/ANALYSE_ET_PLAN_V2.md) : normalisation des coordonnées trop large, variable `dt` constante après rééchantillonnage, 57 % des positions issues de remorqueurs et de plaisanciers aux trajectoires erratiques, absence d'encodage positionnel.
+Ces chiffres sont ceux d'une première version, pas d'un modèle abouti. La perte de validation ne baisse plus après l'époque 4 alors que la perte d'entraînement continue de descendre. Le point de contrôle est choisi sur cette perte, alors que l'ADE de validation continue de baisser (2,8 km à l'époque 21).
+
+Trois défauts du script limitent aussi la portée de ces chiffres (l'effet des deux premiers sur l'ADE n'est pas mesuré) :
+
+- **projection inadaptée** : [`train_eco.py`, ligne 79](notebooks/train_eco.py#L79), calcule les distances en UTM zone 31 (Europe de l'Ouest) alors que les données sont américaines : sur un échantillon de la NOAA, les distances y sont 1,9 fois trop grandes en médiane. La vitesse recalculée, donc l'erreur de vitesse ci-dessus, et les corrections de position en sont faussées ;
+- **découpage par trajectoire** : un même navire peut se trouver dans l'entraînement et dans le test ;
+- **aucune référence** : l'ADE n'est pas encore comparé à celui d'un navire immobile ou à vitesse constante. [`evaluate_baselines.py`](notebooks/evaluate_baselines.py) fait cette comparaison sur les mêmes fenêtres ; son exécution sur le jeu de test complet reste à faire.
+
+[`train_eco_v2.py`](notebooks/train_eco_v2.py) corrige ces défauts et mesure le modèle à côté des références, à 10, 30 et 60 minutes et par type de navire. Il est écrit et testé, pas encore entraîné. Le diagnostic et le plan de la version suivante sont dans [`notebooks/ANALYSE_ET_PLAN_V2.md`](notebooks/ANALYSE_ET_PLAN_V2.md) : normalisation des coordonnées trop large, variable `dt` constante après rééchantillonnage, 57 % des positions issues de remorqueurs et de plaisanciers aux trajectoires erratiques, absence d'encodage positionnel.
 
 Les poids (≈ 190 Mo) ne sont pas versionnés ; voir [`notebooks/README.md`](notebooks/README.md). La figure se régénère avec `python docs/scripts/plot_training_curves.py`.
 
@@ -123,7 +132,7 @@ Commandes utiles : `docker compose build --no-cache`, `docker compose down`, `do
 
 ## Tests
 
-La CI GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) lance les trois suites à chaque push et pull request.
+La CI GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) lance les quatre suites à chaque push et pull request.
 
 Backend (JUnit 5 + MockMvc, base H2 en mémoire, Java 17) :
 
@@ -148,6 +157,12 @@ Frontend (ESLint, tests Vitest du moteur de la démo, build) :
 
 ```bash
 cd frontend && npm ci && npm run lint && npm test && npm run build
+```
+
+Modèle (pytest : distances, fenêtres, références) :
+
+```bash
+pip install numpy pandas pyproj pytest && python -m pytest notebooks/tests
 ```
 
 Démo hors ligne (le build déployé sur Vercel) : `cd frontend && npm run build:demo && npx vite preview`.
