@@ -5,8 +5,10 @@ import com.iem.backend.entity.FileUpload;
 import com.iem.backend.entity.Role;
 import com.iem.backend.entity.User;
 import com.iem.backend.repository.FileUploadRepository;
+import com.iem.backend.repository.RequestPropertyRepository;
 import com.iem.backend.repository.RoleRepository;
 import com.iem.backend.repository.UserRepository;
+import com.iem.backend.repository.VesselRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -52,12 +54,21 @@ class FileUploadControllerTest {
     @Autowired
     private RoleRepository roleRepository;
 
+    @Autowired
+    private RequestPropertyRepository requestPropertyRepository;
+
+    @Autowired
+    private VesselRepository vesselRepository;
+
     @Value("${app.upload.dir}")
     private String uploadDir;
 
     @BeforeEach
     void setUp() throws Exception {
+        // Base H2 partagée avec RequestPropertyControllerTest : ses demandes référencent les fichiers.
+        requestPropertyRepository.deleteAll();
         fileUploadRepository.deleteAll();
+        vesselRepository.deleteAll();
         userRepository.deleteAll();
         roleRepository.deleteAll();
         cleanStorageDirectory();
