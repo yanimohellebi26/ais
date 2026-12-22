@@ -139,3 +139,162 @@ def displacement_metrics(errors, valid, horizons):
             "windows": int(keep.sum()),
         }
     return out
+
+
+# --- Fenêtres de prédiction (version 2) --------------------------------------
+
+def clean_positions(df, max_speed=60.0, max_gap=600):
+    """Filtre les messages invalides et numérote les segments (trou > max_gap secondes).
+
+    Les navires lents sont gardés ici : les retirer créerait des trous artificiels.
+    Un point isolé qui suppose plus de max_speed nœuds avant et après est retiré.
+    """
+    df = df.dropna(subset=["MMSI", "BaseDateTime", "LAT", "LON", "SOG", "COG"])
+    df = df[df["LAT"].between(-90, 90) & df["LON"].between(-180, 180)
+            & df["SOG"].between(0, 50) & df["COG"].between(0, 360)
+            & df["MMSI"].between(201_000_000, 775_999_999)]
+    df = df.sort_values(["MMSI", "BaseDateTime"]).drop_duplicates(["MMSI", "BaseDateTime"])
+
+    def new_segment(frame):
+        gap = frame["BaseDateTime"].diff().dt.total_seconds().to_numpy()
+        return (frame["MMSI"].diff().ne(0).to_numpy()) | (gap > max_gap)
+
+    start = new_segment(df)
+    seconds = df["BaseDateTime"].astype("datetime64[ns]").astype("int64").to_numpy() / 1e9
+    fast = np.zeros(len(df), dtype=bool)  # fast[i] : saut impossible entre i-1 et i
+    if len(df) > 1:
+        lat, lon = df["LAT"].to_numpy(), df["LON"].to_numpy()
+        with np.errstate(divide="ignore", invalid="ignore"):
+            fast[1:] = speed_knots(lat, lon, seconds) > max_speed
+    fast &= ~start
+    df = df[~(fast & np.append(fast[1:], False))].copy()
+    df["segment"] = np.cumsum(new_segment(df))
+    return df
+
+
+def split_vessels(mmsi, seed=42, fractions=(0.70, 0.15)):
+    """Répartit les navires (et non les trajectoires) entre train, val et test."""
+    ids = np.random.default_rng(seed).permutation(np.sort(np.unique(mmsi)))
+    a = round(fractions[0] * len(ids))
+    b = a + round(fractions[1] * len(ids))
+    return dict(train=np.sort(ids[:a]), val=np.sort(ids[a:b]), test=np.sort(ids[b:]))
+
+
+def _segment_windows(t, lat, lon, sog, sin_cog, cos_cog, n_in, n_out, stride, max_gap, min_speed,
+                     required):
+    """Fenêtres d'un segment, ancrées sur de vrais messages (voir build_windows)."""
+    ready = np.flatnonzero((t - t[0] >= (n_in - 1) * 60) & (t[-1] - t >= n_out * 60))
+    if not len(ready):
+        return None
+    _, first = np.unique((t[ready] // stride).astype(np.int64), return_index=True)
+    anchor = ready[first]
+    last = len(t) - 1
+
+    def interpolate(grid, right_limit):
+        left = np.searchsorted(t, grid, side="right") - 1
+        right = np.minimum(left + 1, right_limit)
+        gap = t[right] - t[left]
+        w = np.divide(grid - t[left], gap, out=np.zeros_like(grid), where=gap > 0)
+        exact = grid == t[left]
+        return left, np.where(exact, 0, gap), lambda v: v[left] + w * (v[right] - v[left])
+
+    # Entrée : l'encadrement ne dépasse jamais l'ancre, donc aucun message futur.
+    past = t[anchor][:, None] + 60.0 * np.arange(-(n_in - 1), 1)
+    _, gap_in, at_in = interpolate(past, anchor[:, None])
+    # Cible : une minute encadrée par l'ancre et un message futur est masquée.
+    future = t[anchor][:, None] + 60.0 * np.arange(1, n_out + 1)
+    left, gap_out, at_out = interpolate(future, last)
+    valid = (left > anchor[:, None]) & (gap_out <= max_gap)
+
+    speed = at_in(sog)
+    keep = ((gap_in <= max_gap).all(axis=1) & (speed.mean(axis=1) >= min_speed)
+            & valid[:, required].all(axis=1))
+    if not keep.any():
+        return None
+    lat0, lon0 = lat[anchor], lon[anchor]
+    track = np.stack(to_local(at_in(lat), at_in(lon), lat0[:, None], lon0[:, None]), axis=-1)
+    target = np.stack(to_local(at_out(lat), at_out(lon), lat0[:, None], lon0[:, None]), axis=-1)
+    target[~valid] = 0
+    course = np.stack([at_in(sin_cog), at_in(cos_cog)], axis=-1)
+    return dict(t0=t[anchor][keep], lat0=lat0[keep], lon0=lon0[keep],
+                track=track[keep].astype(np.float32), sog=speed[keep].astype(np.float32),
+                course=course[keep].astype(np.float32), target=target[keep].astype(np.float32),
+                valid=valid[keep])
+
+
+def build_windows(df, n_in=20, n_out=60, stride=300, max_gap=180, min_speed=2.0,
+                  horizons=(10, 30, 60)):
+    """Fenêtres à la minute, en mètres autour du dernier point observé.
+
+    - chaque fenêtre est ancrée sur un message réel, au plus une par tranche de `stride` secondes ;
+    - l'entrée n'interpole qu'entre messages passés, la cible qu'entre messages futurs :
+      les minutes à cheval sont masquées (`valid`) ;
+    - un encadrement de plus de `max_gap` secondes masque la minute (cible) ou rejette
+      la fenêtre (entrée) ; les minutes des horizons mesurés doivent être valides ;
+    - la vitesse minimale porte sur l'entrée seule.
+    """
+    required = [h - 1 for h in horizons]
+    seconds = df["BaseDateTime"].astype("datetime64[ns]").astype("int64").to_numpy() / 1e9
+    lat, lon, sog = (df[c].to_numpy(dtype=float) for c in ("LAT", "LON", "SOG"))
+    cog = np.radians(df["COG"].to_numpy(dtype=float))
+    mmsi, group = df["MMSI"].to_numpy(), vessel_group(df["VesselType"])
+    segment = df["segment"].to_numpy()
+    bounds = np.flatnonzero(np.diff(segment, prepend=-1, append=-1))
+    parts = []
+    for a, b in zip(bounds[:-1], bounds[1:]):
+        if seconds[b - 1] - seconds[a] < (n_in - 1 + n_out) * 60:
+            continue
+        s = slice(a, b)
+        part = _segment_windows(seconds[s], lat[s], np.unwrap(lon[s], period=360), sog[s],
+                                np.sin(cog[s]), np.cos(cog[s]), n_in, n_out, stride, max_gap,
+                                min_speed, required)
+        if part is not None:
+            n = len(part["t0"])
+            part["mmsi"] = np.full(n, mmsi[a])
+            part["group"] = np.full(n, group[a])
+            parts.append(part)
+    if not parts:
+        raise ValueError("Aucune fenêtre exploitable")
+    return {k: np.concatenate([p[k] for p in parts]) for k in parts[0]}
+
+
+def predict_last_report(windows, n_out):
+    """Prolonge la vitesse et le cap du dernier message (SOG, COG)."""
+    course = windows["course"][:, -1]
+    course = course / np.maximum(np.linalg.norm(course, axis=1, keepdims=True), 1e-6)
+    velocity = windows["sog"][:, -1:] * KNOT_MS * 60 * course
+    return np.arange(1, n_out + 1, dtype=np.float32)[None, :, None] * velocity[:, None, :]
+
+
+def rotate(xy, angle, inverse=False):
+    """Tourne (N, T, 2) pour amener la direction `angle` (N,) sur l'axe x, ou l'inverse."""
+    c, s = np.cos(angle)[:, None], np.sin(angle)[:, None]
+    if inverse:
+        s = -s
+    return np.stack([c * xy[..., 0] + s * xy[..., 1], -s * xy[..., 0] + c * xy[..., 1]], axis=-1)
+
+
+def model_inputs(windows, n_out=60):
+    """Variables du modèle v2, dans un repère aligné sur la vitesse récente.
+
+    Renvoie (variables (N, T, 7), angle (N,), prédiction à vitesse constante (N, n_out, 2)).
+    Le modèle apprend l'écart à cette prédiction.
+    """
+    track = windows["track"]
+    constant = predict_constant_velocity(track, n_out)
+    angle = np.arctan2(constant[:, 0, 1], constant[:, 0, 0])
+    xy = rotate(track, angle)
+    step = np.diff(xy, axis=1, prepend=xy[:, :1])
+    step[:, 0] = step[:, 1]
+    course = rotate(windows["course"], angle)  # (est, nord), comme les positions
+    features = np.concatenate([xy, step, windows["sog"][..., None], course], axis=-1)
+    return features.astype(np.float32), angle, constant
+
+
+def errors_from_local(pred, windows):
+    """Erreur haversine (N, T) entre positions locales prédites et réelles."""
+    lat0, lon0 = windows["lat0"][:, None], windows["lon0"][:, None]
+    a = from_local(pred[..., 0].astype(np.float64), pred[..., 1].astype(np.float64), lat0, lon0)
+    target = windows["target"].astype(np.float64)
+    b = from_local(target[..., 0], target[..., 1], lat0, lon0)
+    return haversine(*a, *b)
