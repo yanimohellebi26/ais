@@ -1,24 +1,7 @@
-export const MAP_STYLES = {
-    GLOBE: "https://demotiles.maplibre.org/globe.json",
-    STANDARD: "https://demotiles.maplibre.org/style.json"
-} as const;
+import { CHART_STYLE, INK, MAGENTA } from "../../../chart/chartStyle";
 
-export const DEFAULT_VIEW_STATE = {
-    longitude: -100,
-    latitude: 36,
-    zoom: 2.5
-} as const;
-
-export const MAP_CONFIG = {
-    MIN_ZOOM: 2.5,
-    MAX_ZOOM: 15
-}
-
-export const WIDGET_VIEW_STATE = {
-    longitude: 0,
-    latitude: 0,
-    zoom: 10
-} as const;
+/** Petites cartes intégrées à un formulaire : même fond marin que la carte principale. */
+export const MAP_STYLE = CHART_STYLE;
 
 export const CLUSTER_CONFIG = {
     RADIUS: 50,
@@ -27,18 +10,18 @@ export const CLUSTER_CONFIG = {
 } as const;
 
 export const VESSEL_COLORS = {
-    SELECTED: "#FF0000",
-    CLICKED_POSITION: "#00FFFF",
-    NORMAL: "#007BFF",
-    RADIUS_CIRCLE: "#007BFF"
+    SELECTED: MAGENTA,
+    CLICKED_POSITION: "#FFFFFF",
+    NORMAL: INK,
+    RADIUS_CIRCLE: MAGENTA
 } as const;
 
 export const PORT_COLORS = {
-    NORMAL: "#b81b6f"
+    NORMAL: "#1F5A73"
 } as const;
 
 export const DEFAULT_VIEW_STATE_PREVIEW = {
-    longitude: -100,
+    longitude: -95,
     latitude: 36,
-    zoom: 1.5
+    zoom: 2
 } as const;

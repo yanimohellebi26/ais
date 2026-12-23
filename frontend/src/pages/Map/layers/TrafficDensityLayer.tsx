@@ -77,12 +77,10 @@ const TrafficDensityLayer: React.FC<Props> = ({ gridSize, filters }) => {
                             "interpolate",
                             ["linear"],
                             ["heatmap-density"],
-                            0, "rgba(33,102,172,0)",
-                            0.2, "rgb(103,169,207)",
-                            0.4, "rgb(209,229,240)",
-                            0.6, "rgb(253,219,199)",
-                            0.8, "rgb(239,138,98)",
-                            1, "rgb(178,24,43)"
+                            0, "rgba(31,90,115,0)",
+                            0.15, "rgba(94,151,174,0.75)",
+                            0.45, "rgb(31,90,115)",
+                            1, "rgb(5,28,38)"
                         ],
                         "heatmap-opacity": [
                             "interpolate",
@@ -125,12 +123,10 @@ const TrafficDensityLayer: React.FC<Props> = ({ gridSize, filters }) => {
                             "interpolate",
                             ["linear"],
                             normalizedDensity,
-                            0, "rgba(33,102,172,0)",
-                            0.2, "rgb(103,169,207)",
-                            0.4, "rgb(209,229,240)",
-                            0.6, "rgb(253,219,199)",
-                            0.8, "rgb(239,138,98)",
-                            1, "rgb(178,24,43)"
+                            0, "rgba(31,90,115,0)",
+                            0.15, "rgba(94,151,174,0.75)",
+                            0.45, "rgb(31,90,115)",
+                            1, "rgb(5,28,38)"
                         ],
                         "circle-stroke-color": "#fff",
                         "circle-stroke-width": 1,

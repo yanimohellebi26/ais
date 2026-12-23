@@ -1,6 +1,6 @@
 import React from "react";
 import TitleH2 from "../../../components/BaseComponents/TitleH2";
-import {CircleUserRound, Mail, User} from "lucide-react";
+import {CircleUserRound, Mail} from "lucide-react";
 import Button from "../../../components/BaseComponents/Button";
 import Card from "../../../components/BaseComponents/Card";
 import {useCurrentUser} from "../../../hooks/useCurrentUser";
@@ -13,13 +13,9 @@ const DashletUserInfo: React.FC = () => {
 
     return (
         <Card >
-            <figure className="w-full h-48">
-                <User className="w-24 h-24 text-success border-4 bg-success/10 rounded-full"/>
-            </figure>
-
-            <div className="card-body">
+            <div className="">
                 <TitleH2 className="card-title ">
-                    Personnal data
+                    Personal data
                 </TitleH2>
 
                 {error && (

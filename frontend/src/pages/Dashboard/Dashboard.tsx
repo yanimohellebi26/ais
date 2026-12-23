@@ -1,5 +1,5 @@
 import React from "react";
-import { Routes, Route } from "react-router-dom";
+import { Navigate, Routes, Route } from "react-router-dom";
 import DashboardLayout from "../../layouts/DashboardLayout";
 import DashboardHome from "./DashboardHome";
 import DashboardShips from "../Ships/DashboardShips";
@@ -15,7 +15,7 @@ const Dashboard: React.FC = () => {
     return (
         <Routes>
             <Route path="/" element={<DashboardLayout />}>
-                <Route index element={<DashboardHome />} />
+                <Route index element={visitor ? <Navigate to="/dashboard/map" replace /> : <DashboardHome />} />
                 <Route path="ships/*" element={<DashboardShips />} />
                 <Route path="admin/*" element={visitor ? <DemoUnavailable feature="Administration" /> : <DashboardAdminPage />}/>
                 <Route path="etl/*" element={visitor ? <DemoUnavailable feature="The ETL console" /> : <DashboardEtl />}></Route>

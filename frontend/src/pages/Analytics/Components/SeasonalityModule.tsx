@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useMemo } from "react";
-import {useLocation, useNavigate} from "react-router-dom";
+import {useLocation} from "react-router-dom";
 import { useSeasonality, Granularity } from "../../../hooks/useSeasonality";
 import {
     Chart as ChartJS,
@@ -15,9 +15,9 @@ import {
     TooltipItem,
 } from "chart.js";
 import { Line } from "react-chartjs-2";
-import { ArrowLeft } from "lucide-react";
-import Breadcrumbs from "../../../components/BaseComponents/Breadcrumbs";
 import { AnalyticsFilters } from "./interfaces";
+import AnalyticsHeading from "./AnalyticsHeading";
+import { BAR, BAR_SOFT, GRID } from "./chartTheme";
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend, Filler);
 
@@ -45,7 +45,6 @@ interface Props {
 }
 
 const SeasonalityModule: React.FC<Props> = ({ filters }) => {
-    const navigate = useNavigate();
     const location = useLocation();
 
     const initialFilters: AnalyticsFilters = useMemo( () =>
@@ -136,13 +135,13 @@ const SeasonalityModule: React.FC<Props> = ({ filters }) => {
         datasets: [{
             label: "Trajectories",
             data: data.map(d => d.trajectoryCount),
-            backgroundColor: "rgba(37, 99, 235, 0.1)",
-            borderColor: "#2563eb",
+            backgroundColor: BAR_SOFT,
+            borderColor: BAR,
             borderWidth: 2,
             pointRadius: 3,
             pointHoverRadius: 5,
             fill: true,
-            tension: 0.3,
+            tension: 0,
         }],
     };
 
@@ -166,12 +165,12 @@ const SeasonalityModule: React.FC<Props> = ({ filters }) => {
         },
         scales: {
             x: {
-                grid: { color: "rgba(0,0,0,0.05)" },
+                grid: { color: GRID },
                 ticks: { maxRotation: 0, autoSkip: true,},
             },
             y: {
                 beginAtZero: true,
-                grid: { color: "rgba(0,0,0,0.05)" },
+                grid: { color: GRID },
                 title: { display: true, text: "Number of trajectories" },
             },
         },
@@ -179,16 +178,7 @@ const SeasonalityModule: React.FC<Props> = ({ filters }) => {
 
     return (
         <>
-            <Breadcrumbs />
-            <div className="flex gap-4 mt-4">
-                <button className="btn btn-sm btn-outline"
-                        onClick={() => navigate("/dashboard/analytics", { state: { filters: initialFilters } })}
-                >
-                    <ArrowLeft />
-                    Back
-                </button>
-                <h1 className="text-2xl font-semibold pb-4">Seasonality</h1>
-            </div>
+            <AnalyticsHeading title="Seasonality" filters={initialFilters} />
 
             {!hasDateRange && (
                 <div className="flex items-center gap-3 mt-4">
@@ -234,13 +224,13 @@ const SeasonalityModule: React.FC<Props> = ({ filters }) => {
             )}
 
             {!loading && data.length === 0 && (
-                <div className="mt-6 text-center text-gray-500">
+                <div className="mt-6 text-center ">
                     No data available for the selected filters.
                 </div>
             )}
 
             {!loading && data.length > 0 && (
-                <div className="card bg-base-100 shadow p-6 mt-4 h-[450px]">
+                <div className="mt-4 h-[450px]">
                     <div className="w-full h-full">
                         <Line data={chartData} options={options} />
                     </div>

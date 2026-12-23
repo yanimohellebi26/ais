@@ -1,37 +1,24 @@
-import React from "react";
-import Breadcrumbs from "../../../components/BaseComponents/Breadcrumbs";
-import PortRoutesMap from "../../Map/components/PortRoutesMap";
-import { ArrowLeft } from "lucide-react";
-import { useNavigate, useLocation } from "react-router-dom";
+import React, { useEffect, useMemo } from "react";
+import { useLocation } from "react-router-dom";
+import { useChart } from "../../../chart/ChartContext";
+import type { AnalyticsFilters } from "./interfaces";
+import AnalyticsHeading from "./AnalyticsHeading";
 
-interface Props {
-    filters?: any;
-}
-
-const PortRoutesModule: React.FC<Props> = ({ filters }) => {
-    const navigate = useNavigate();
+/** Routes entre ports, tracées sur la carte principale. */
+const PortRoutesModule: React.FC = () => {
     const location = useLocation();
+    const filters = useMemo<AnalyticsFilters>(() => (location.state as any)?.filters || {}, [location.state]);
+    const { setOverlay } = useChart();
 
-    const initialFilters = filters || (location.state as any)?.filters || {};
+    useEffect(() => {
+        setOverlay({ kind: "routes", filters });
+        return () => setOverlay(null);
+    }, [filters, setOverlay]);
 
     return (
         <>
-            <Breadcrumbs />
-            
-            <div className="flex gap-4 mt-4">
-                <button 
-                    className="btn btn-sm btn-outline" 
-                    onClick={() => navigate("/dashboard/analytics", { state: { filters: initialFilters } })}
-                >
-                    <ArrowLeft size={18} />
-                    Back
-                </button>
-                <h1 className="text-2xl font-semibold pb-4">Maritime Port Corridors</h1>
-            </div>
-
-            <div className="w-full h-[calc(100vh-200px)] rounded-lg overflow-hidden shadow-lg border border-base-300">
-                <PortRoutesMap filters={initialFilters} />
-            </div>
+            <AnalyticsHeading title="Routes between ports" filters={filters} />
+            <p>The thicker the line, the more vessels sailed that route. Point at a line to see its traffic and average time.</p>
         </>
     );
 };

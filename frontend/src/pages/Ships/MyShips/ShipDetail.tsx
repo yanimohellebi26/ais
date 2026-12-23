@@ -1,174 +1,123 @@
 import React, { useEffect, useState } from "react";
-import {Vessel, UserPublicDetails, CaptainDetails, Port} from "../interfaces";
-import { useApi } from "../../../hooks/useApi";
+import { ArrowLeft, Plus } from "lucide-react";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
-import { useParams, useNavigate, useLocation } from "react-router-dom";
-import Breadcrumbs from "../../../components/BaseComponents/Breadcrumbs";
-import Card from "../../../components/BaseComponents/Card";
+import { useChart } from "../../../chart/ChartContext";
+import { useAuth } from "../../../context/AuthContext";
+import { useIsVisitor } from "../../../demo/useIsVisitor";
+import { useApi } from "../../../hooks/useApi";
+import EstimatePanel from "../../../replay/EstimatePanel";
+import { useReplay } from "../../../replay/useReplay";
+import { CaptainDetails, Port, UserPublicDetails, Vessel } from "../interfaces";
 import { useCaptainModal } from "./ModalCaptain";
-import { useLoading } from "../../../context/LoadingContext";
-import ShipCards from "./components/ShipCards";
-import MapWidget from "../../Map/components/MapWidget";
-import {ArrowLeft, Plus, User} from "lucide-react";
-import {useAuth} from "../../../context/AuthContext";
 import PortCard from "./components/PortCard.tsx";
+import ShipCards from "./components/ShipCards";
 
-const ShipDetail : React.FC = () =>{
+/**
+ * Fiche d'un navire, à côté de la carte qui le suit. Visiteur : estimation comparée à la route réelle.
+ * Compte : port le plus proche et, pour un armateur ou un administrateur, le capitaine.
+ */
+const ShipDetail: React.FC = () => {
     const location = useLocation();
     const navigate = useNavigate();
-    const {setLoading} = useLoading();
     const api = useApi();
-
-    if (!location.state) {
-        navigate("/dashboard/ships/my-ships");
-    }
-
     const { user } = useAuth();
-    const {id} = useParams<{id:string}>();
+    const visitor = useIsVisitor();
+    const replay = useReplay(visitor);
+    const { setVesselId } = useChart();
+    const id = Number(useParams<{ id: string }>().id);
 
-    const vessel = location.state?.vessel as Vessel | undefined;
-    const captain = vessel?.users?.find(u => u.role === "CAPTAIN") || null;
-
-    const [currentCaptainVessel, setCurrentCaptainVessel] = useState<UserPublicDetails | null>(captain);
+    const given = (location.state as { vessel?: Vessel } | null)?.vessel;
+    const [vessel, setVessel] = useState<Vessel | null | undefined>(given?.id === id ? given : undefined);
+    const [captain, setCaptain] = useState<UserPublicDetails | null>(null);
     const [captains, setCaptains] = useState<CaptainDetails[]>([]);
     const [nearestPort, setNearestPort] = useState<Port>();
-    const [nearestPortGeoJson, setNearestPortGeoJson] = useState<any>(null);
+    const manages = user?.role === "ROLE_ADMIN" || user?.role === "ROLE_OWNER";
 
-
-    const { modalCaptain } = useCaptainModal(
-        captains,
-        vessel,
-        api,
-        setCurrentCaptainVessel
-    );
-
-    const fetchCaptains = async () => {
-        if(user?.role !== "ROLE_ADMIN" && user?.role !== "ROLE_OWNER") return;
-        setLoading(true);
-        try {
-            const data = await api(`/api/v1/users/role?role=CAPTAIN`);
-            setCaptains(data);
-        } catch (err : any) {
-            toast.error(err.message || "Error while retrieving captains");
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    const fetchNearestPort = async () => {
-        if(!vessel?.id) return;
-        setLoading(true);
-        try {
-            const response = await api(`/api/v1/ports/nearest?vesselId=${vessel.id}`);
-
-            setNearestPortGeoJson(response);
-
-            const data = response.features[0] ?? null;
-            if (data) {
-                const port = {
-                    portId: data.properties.portId,
-                    name: data.properties.name,
-                    code: data.properties.code,
-                    country: data.properties.country,
-                    distance: data.properties.distance,
-                    latitude: data.geometry.coordinates[1],
-                    longitude: data.geometry.coordinates[0],
-                };
-                setNearestPort(port);
-            }
-        } catch (err : any) {
-            toast.error(err.message || "Error while retrieving port");
-        } finally {
-            setLoading(false);
-        }
-    }
+    const { modalCaptain } = useCaptainModal(captains, vessel ?? undefined, api, setCaptain);
 
     useEffect(() => {
-        fetchCaptains();
-        fetchNearestPort();
-    }, [id]);
+        setVesselId(Number.isFinite(id) ? id : null);
+    }, [id, setVesselId]);
+    useEffect(() => () => setVesselId(null), [setVesselId]);
 
-    const handleDelete = async () => {
-        if (!currentCaptainVessel?.id || !vessel?.id) return;
+    // Ouverte depuis la carte ou par son adresse, la fiche n'a que l'identifiant du navire.
+    useEffect(() => {
+        let alive = true;
+        const show = (v: Vessel) => {
+            setVessel(v);
+            setCaptain(v.users?.find((u) => u.role === "CAPTAIN") ?? null);
+        };
+        if (given?.id === id) show(given);
+        else {
+            setVessel(undefined);
+            api(`/api/v1/vessels/${id}`).then((v) => alive && show(v)).catch(() => alive && setVessel(null));
+        }
+        return () => {
+            alive = false;
+        };
+    }, [id, api]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    useEffect(() => {
+        if (visitor) return;
+        let alive = true;
+        setNearestPort(undefined);
+        api(`/api/v1/ports/nearest?vesselId=${id}`).then((r) => {
+            const f = r?.features?.[0];
+            if (!alive || !f) return;
+            const [longitude, latitude] = f.geometry.coordinates;
+            setNearestPort({ ...f.properties, latitude, longitude });
+        }).catch((err) => toast.error(err.message || "Error while retrieving port"));
+        if (manages) {
+            api(`/api/v1/users/role?role=CAPTAIN`).then((c) => alive && setCaptains(c))
+                .catch((err) => toast.error(err.message || "Error while retrieving captains"));
+        }
+        return () => {
+            alive = false;
+        };
+    }, [id, api, visitor, manages]);
+
+    const removeCaptain = async () => {
+        if (!captain || !vessel) return;
         try {
-            await api(`/api/v1/vessels/unrelate`,{
-                method:"POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    userId: currentCaptainVessel?.id,
-                    vesselId: vessel?.id
-                })
+            await api(`/api/v1/vessels/unrelate`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ userId: captain.id, vesselId: vessel.id }),
             });
-            setCurrentCaptainVessel(null);
-            toast.success("Captain removed successfully");
-        } catch (err:any) {
+            setCaptain(null);
+            toast.success("Captain removed");
+        } catch (err: any) {
             toast.error(err.message || "Error while removing captain");
         }
     };
 
-    if (!vessel) return <div className="text-center py-10">Vessel not found</div>;
+    const back = (
+        <button type="button" className="panel-back" onClick={() => navigate("/dashboard/ships/list")}>
+            <ArrowLeft size={16} /> Vessels
+        </button>
+    );
+    if (vessel === null) return <>{back}<h1>Vessel not found</h1><p>No vessel has the number {id}. Pick one on the chart or in the list.</p></>;
+    if (!vessel) return <>{back}<p className="note">Loading</p></>;
 
     return (
         <>
-            <Breadcrumbs/>
-            <div className="flex gap-4 mt-4">
-                <button className="btn btn-sm btn-outline" onClick={() => navigate(-1)}>
-                    <ArrowLeft />
-                    Back
-                </button>
-                <h1 className="text-2xl font-semibold mr-4"> Information about {vessel.vesselName} </h1>
-            </div>
-
-            <div className="grid grid-cols-4 py-6 gap-4">
-                <ShipCards vessel={vessel} />
-
-                <Card className="col-span-2 h-96">
-                    <MapWidget vesselId={vessel.id} portGeoJson={nearestPortGeoJson} />
-
-                </Card>
-
-                <Card className="col-span-2 h-96">
-                    <PortCard port={nearestPort} />
-                </Card>
-
-                {(user?.role === "ROLE_ADMIN" || user?.role === "ROLE_OWNER") && (
-                    <Card className="col-span-2 col-start-2 col-end-4">
-                        <div className="p-6 flex items-center gap-6">
-                            <User className="w-24 h-24 text-success border-4 bg-success/10 rounded-full"/>
-                            <div className="flex flex-col h-full">
-                                <h1 className="mb-2 font-bold text-xl">
-                                    {currentCaptainVessel?.username || "Assign a Captain"}
-                                </h1>
-
-                                <h2 className="mb-2 font-semibold text-sm">
-                                    {currentCaptainVessel?.email || ""}
-                                </h2>
-
-                                <p className="py-4">
-                                    The current captain for this vessel is{" "}
-                                    {currentCaptainVessel?.username || "not assigned"}
-                                </p>
-                                {currentCaptainVessel?(
-                                    <button onClick={handleDelete} className="btn btn-error w-fit ml-auto mt-auto ">
-                                        Delete
-                                    </button>
-                                ) : (<button onClick={modalCaptain} className="btn btn-primary w-fit ml-auto mt-auto ">
-                                        <Plus /> Add
-                                    </button>
-                                )}
-
-                            </div>
-                        </div>
-                    </Card>
-                )}
-
-            </div>
-
+            {back}
+            <h1 className="vessel-name">{vessel.vesselName || "Unnamed vessel"}</h1>
+            {visitor && replay && <EstimatePanel replay={replay} vesselId={id} />}
+            <ShipCards vessel={vessel} />
+            {!visitor && <PortCard port={nearestPort} />}
+            {manages && (
+                <section className="analysis">
+                    <h2>Captain</h2>
+                    <p>{captain ? `${captain.username}, ${captain.email}` : "No captain assigned."}</p>
+                    {captain
+                        ? <button type="button" className="btn btn-sm" onClick={removeCaptain}>Remove captain</button>
+                        : <button type="button" className="btn btn-sm btn-primary" onClick={modalCaptain}><Plus size={16} /> Assign a captain</button>}
+                </section>
+            )}
         </>
     );
-
 };
 
 export default ShipDetail;

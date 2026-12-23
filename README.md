@@ -2,9 +2,9 @@
 
 [![CI](https://github.com/yanimohellebi26/ais/actions/workflows/ci.yml/badge.svg)](https://github.com/yanimohellebi26/ais/actions/workflows/ci.yml)
 
-**Démo en ligne : <https://sea-sight-delta.vercel.app>** — sans compte ni installation (bouton « Explore as a visitor »). Le tableau de bord y tourne hors ligne sur un échantillon réel de la NOAA (2 000 navires, 4 janvier 2023) : les réponses de l'API sont recalculées dans le navigateur, en lecture seule. La console ETL, l'administration, les ports et les aires protégées demandent la stack complète. Le même mode visiteur existe dans la stack complète, à côté de la connexion, sans rien lire ni écrire dans la base. Détails : [`docs/demo/`](docs/demo/README.md).
+**Démo en ligne : <https://sea-sight-delta.vercel.app>** — sans compte ni installation (bouton « Explore as a visitor »). La carte y rejoue la journée du 4 janvier 2023 à partir des messages de 1 998 navires réels (NOAA). Tout est calculé dans le navigateur, en lecture seule. La console ETL, l'administration, les ports et les aires protégées demandent la stack complète. Le même mode visiteur existe dans la stack complète, à côté de la connexion, sans rien lire ni écrire dans la base. Détails : [`docs/demo/`](docs/demo/README.md).
 
-![Carte du trafic de Sea Sight](docs/images/dashboard_map.png)
+![Carte marine des côtes américaines : 1 589 navires à 14 h 15 UTC](docs/images/dashboard_map.png)
 
 Plateforme web qui ingère les données AIS publiques de la NOAA, les stocke dans PostgreSQL/PostGIS et les restitue sous forme de carte du trafic, de tableaux de bord analytiques et d'outils de pilotage des chargements. Un volet d'apprentissage profond prédit la suite de la trajectoire d'un navire.
 
@@ -21,6 +21,8 @@ Chaque navire équipé d'un transpondeur AIS diffuse sa position, sa vitesse et 
 
 ## Fonctionnalités
 
+- **Relecture d'une journée** (mode visiteur) : curseur d'heure, lecture accélérée, navires orientés selon leur cap et sillage de la dernière heure. Un navire qui n'émet plus depuis 12 minutes quitte la carte.
+- **Estimation à 10, 20 et 30 minutes** d'un navire choisi, à vitesse et cap constants, tracée à côté de sa route réelle avec l'erreur en mètres. Ce calcul n'utilise pas le modèle ci-dessous : c'est la référence qu'il devra battre (erreur médiane de 238 m à 10 minutes sur l'échantillon).
 - **Carte du trafic** (MapLibre) : dernières positions des navires, ports, routes portuaires, aires marines protégées (WDPA), densité de trafic.
 - **Analyses** : présence par pays, statistiques par type de navire, saisonnalité, routes entre ports, densité.
 - **Navires** : liste filtrable, fiche détaillée, « mes navires » pour un armateur, demandes de propriété avec pièces justificatives validées par un administrateur.
@@ -31,11 +33,13 @@ Chaque navire équipé d'un transpondeur AIS diffuse sa position, sa vitesse et 
 
 ### Captures
 
+![Estimation à 10, 20 et 30 minutes d'un remorqueur dans le port de New York, et sa route réelle](docs/images/vessel_estimate.png)
+
 | Analyses | Liste des navires |
 |---|---|
-| ![Page Analytics](docs/images/dashboard_analytics.png) | ![Liste des navires](docs/images/dashboard_ships.png) |
+| ![Volet des analyses](docs/images/dashboard_analytics.png) | ![Volet de la liste des navires](docs/images/dashboard_ships.png) |
 
-Captures de la stack Docker locale, avec pour seules données l'échantillon [`notebooks/dataset/AIS_temp.csv`](notebooks/dataset/AIS_temp.csv) : 99 navires relevés le 4 janvier 2024, chargés par les pipelines `load-vessels` et `load-positions`.
+Captures de la démo faites le 23 décembre 2026, en mode visiteur (données du 4 janvier 2023). Fond de carte : Natural Earth, ETOPO1 (NOAA) et OpenFreeMap, © OpenStreetMap ; voir [`docs/chart/`](docs/chart/README.md).
 
 ## Architecture
 
@@ -153,7 +157,7 @@ docker compose up -d db
 cd etl && ETL_DB_TESTS=1 poetry run pytest tests/test_database_connection.py
 ```
 
-Frontend (ESLint, tests Vitest du moteur de la démo, build) :
+Frontend (ESLint, tests Vitest du moteur de la démo, de la relecture et de l'estimation, build) :
 
 ```bash
 cd frontend && npm ci && npm run lint && npm test && npm run build
@@ -175,7 +179,7 @@ frontend/    application React (pages Map, Analytics, Ships, Etl, Admin)
 etl/         api/ (FastAPI), worker/ (Celery), etl/ (extract, transform, load), cli/, tests/
 db/          image PostGIS, migrations Flyway V1 à V28
 notebooks/   exploration, profilage, script d'entraînement et journaux
-docs/        figures du README et script qui les produit
+docs/        figures du README, données de la démo et fond de carte, avec leurs scripts
 ```
 
 ## Équipe et contribution personnelle
