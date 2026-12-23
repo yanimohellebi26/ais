@@ -1,0 +1,24 @@
+{
+  "origins": 67908,
+  "vessels": 967,
+  "horizons": [
+    {
+      "minutes": 10,
+      "n": 63609,
+      "medianM": 238,
+      "p90M": 1601
+    },
+    {
+      "minutes": 20,
+      "n": 61930,
+      "medianM": 758,
+      "p90M": 4045
+    },
+    {
+      "minutes": 30,
+      "n": 60427,
+      "medianM": 1478,
+      "p90M": 6626
+    }
+  ]
+}
