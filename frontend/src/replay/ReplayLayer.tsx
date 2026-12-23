@@ -249,7 +249,8 @@ const ReplayLayer: React.FC<Props> = ({ replay, selectedId = null, onSelect }) =
         const narrow = window.innerWidth < 900;
         const padding = narrow
             ? { top: 90, left: 50, right: 50, bottom: Math.round(map.getContainer().clientHeight * 0.55) + 30 }
-            : { top: 120, left: 120, right: 460, bottom: 100 };
+            // À gauche, le menu (232 px et ses marges) dès que la carte a la place de l'éviter.
+            : { top: 90, left: window.innerWidth < 1200 ? 120 : 310, right: 460, bottom: 100 };
 
         const frame = () => {
             const i = Math.max(0, lastMessageIndex(track, player.t));
@@ -263,19 +264,35 @@ const ReplayLayer: React.FC<Props> = ({ replay, selectedId = null, onSelect }) =
             }
             const lons = pts.map((p) => p[0]), lats = pts.map((p) => p[1]);
             map.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], {
-                maxZoom: 10.5, duration: matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1200,
+                maxZoom: 12, duration: matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1200,
                 padding,
             });
         };
         frame();
         // Heure choisie à la main : si le navire est sorti de la partie visible, la carte le rejoint.
-        return player.subscribe(() => {
+        // Pendant un mouvement de carte, la vérification attend la fin ; un déplacement de l'utilisateur est respecté.
+        let pending = false;
+        const follow = () => {
             const ship = player.playing ? null : shipAt(track, player.t);
-            if (!ship || map.isMoving()) return;
+            if (!ship) return;
+            if (map.isMoving()) {
+                pending = true;
+                return;
+            }
+            pending = false;
             const { x, y } = map.project([ship.lon, ship.lat]);
             const { clientWidth: w, clientHeight: h } = map.getContainer();
             if (x < padding.left || x > w - padding.right || y < padding.top || y > h - padding.bottom) frame();
-        });
+        };
+        const settled = () => {
+            if (pending) follow();
+        };
+        map.on("moveend", settled);
+        const stop = player.subscribe(follow);
+        return () => {
+            stop();
+            map.off("moveend", settled);
+        };
     }, [selectedId, current, replay]);
 
     if (!hover) return null;

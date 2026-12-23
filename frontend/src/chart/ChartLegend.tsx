@@ -13,6 +13,12 @@ const ChartLegend: React.FC<{ visitor: boolean }> = ({ visitor }) => (
         </ul>
         {visitor && (
             <p>
+                The NOAA file has two gaps over the Gulf of Mexico between 11:00 and 12:50 UTC: most ships there
+                leave the chart, then come back.
+            </p>
+        )}
+        {visitor && (
+            <p>
                 Positions are drawn between two messages at most {MAX_GAP / 60} minutes apart. After a longer silence
                 the ship leaves the chart until its next message.
             </p>

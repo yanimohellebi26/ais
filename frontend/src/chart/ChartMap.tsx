@@ -3,7 +3,7 @@ import { AttributionControl, Map, NavigationControl, type MapEvent } from "@vis.
 import type { Map as MapLibreMap } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import ChartFrame from "./ChartFrame";
-import { CHART_STYLE, TILES_SOURCE, chartFontsReady } from "./chartStyle";
+import { CHART_STYLE, TILES_FROM, TILES_SOURCE, chartFontsReady } from "./chartStyle";
 import { addShipIcon } from "./shipIcon";
 
 interface Props {
@@ -34,13 +34,25 @@ const ChartMap: React.FC<Props> = ({ children, interactive = true }) => {
         addShipIcon(m);
         m.touchZoomRotate.disableRotation();
         m.keyboard.disableRotation();
-        // Le détail des tuiles ne remplace le trait de côte embarqué qu'une fois les tuiles arrivées.
-        const onTile = (ev: { sourceId?: string; tile?: unknown }) => {
-            if (ev.sourceId !== TILES_SOURCE || !ev.tile) return;
-            m.setLayoutProperty("near-land", "visibility", "visible");
-            m.off("sourcedata", onTile);
+        // « near-land » peint tout en terre avant l'eau des tuiles : il ne remplace le trait de côte embarqué
+        // que lorsque toutes les tuiles de la vue sont là, sinon la mer passerait en terre pendant leur chargement.
+        let detailed = false;
+        const showDetail = (on: boolean) => {
+            if (on === detailed) return;
+            detailed = on;
+            m.setLayoutProperty("near-land", "visibility", on ? "visible" : "none");
         };
-        m.on("sourcedata", onTile);
+        const ready = () => m.getZoom() >= TILES_FROM && m.isSourceLoaded(TILES_SOURCE);
+        m.on("sourcedata", (ev) => {
+            if (ev.sourceId === TILES_SOURCE && ev.tile && ready()) showDetail(true);
+        });
+        m.on("render", () => {
+            if (!ready()) showDetail(false);
+        });
+        // Une tuile en erreur compte comme chargée pour MapLibre : on revient alors au trait de côte embarqué.
+        m.on("error", (ev) => {
+            if ((ev as { sourceId?: string }).sourceId === TILES_SOURCE) showDetail(false);
+        });
         setMap(m);
     }, []);
 

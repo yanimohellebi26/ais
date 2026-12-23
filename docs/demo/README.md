@@ -23,6 +23,9 @@ Le menu de la carte signale le mode visiteur, avec « Create an account » et «
   1 998 navires, réduits à 106 007 points (un navire qui émet sans bouger ne garde que les extrémités de son
   arrêt). Le navigateur en tire la position de chaque navire à l'heure du curseur (`frontend/src/replay/`). Il
   interpole entre deux messages séparés de 12 minutes au plus ; au-delà, le navire quitte la carte.
+  Le fichier de la NOAA n'a presque aucun message du golfe du Mexique autour de 11 h 00-11 h 35 et de
+  12 h 10-12 h 45 UTC (moins de 600 par tranche de 10 minutes, contre 21 000 d'ordinaire) : les navires y
+  disparaissent de la carte, qui le signale dans sa légende.
 - **Estimation** : pour un navire en route, position à 10, 20 et 30 minutes à vitesse et cap constants, comparée au
   message réel le plus proche (± 2 min 30). Ce n'est pas le modèle de `notebooks/`, c'est la référence qu'il doit
   battre. Erreur médiane sur les 67 908 messages de 967 navires en route : 238 m, 758 m et 1 478 m.

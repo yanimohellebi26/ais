@@ -28,7 +28,8 @@ const TrafficByHour: React.FC = () => {
                     </button>
                 ))}
             </div>
-            <p className="note">From {Math.min(...counts)} to {max} ships, hours in UTC. Select a column to move the chart to that hour.</p>
+            <p className="note">From {Math.min(...counts)} to {max} ships, hours in UTC. Select a column to move the chart to that hour.
+                The dip at 11 and 12 is a gap in the NOAA file over the Gulf of Mexico, not less traffic.</p>
         </>
     );
 };
