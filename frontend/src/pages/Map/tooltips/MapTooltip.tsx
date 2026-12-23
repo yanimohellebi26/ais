@@ -14,7 +14,7 @@ export const MapTooltip: React.FC<MapTooltipProps> = ({
                                                           y,
                                                           title,
                                                           icon,
-                                                          headerClassName = "bg-primary text-primary-content",
+                                                          headerClassName = "border-b border-black",
                                                           children
                                                       }) => {
     return (
@@ -26,7 +26,7 @@ export const MapTooltip: React.FC<MapTooltipProps> = ({
                 pointerEvents: "none",
                 zIndex: 1000
             }}
-            className="bg-base-100 rounded-lg shadow-xl overflow-hidden min-w-[200px]"
+            className="bg-white border border-black min-w-[200px]"
         >
             {/* Header */}
             <div className={`px-3 py-2 flex items-center gap-2 ${headerClassName}`}>

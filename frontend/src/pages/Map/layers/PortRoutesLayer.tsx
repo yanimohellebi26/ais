@@ -65,7 +65,7 @@ const PortRoutesLayer: React.FC<{ filters?: any }> = ({ filters }) => {
                     id="port-routes-line"
                     type="line"
                     paint={{
-                        'line-color': ['case', ['boolean', ['feature-state', 'hover'], false], '#f39c12', '#2C12F3'],
+                        'line-color': ['case', ['boolean', ['feature-state', 'hover'], false], '#B0127B', '#1F5A73'],
                         'line-width': ['case', ['boolean', ['feature-state', 'hover'], false], 8, ['interpolate', ['linear'], ['get', 'count'], 1, 2, 20, 6]],
                         'line-opacity': ['case', ['boolean', ['feature-state', 'hover'], false], 1, isHovering ? 0.2 : 1.5]
                     }}
@@ -78,7 +78,7 @@ const PortRoutesLayer: React.FC<{ filters?: any }> = ({ filters }) => {
                     type="circle"
                     paint={{
                         "circle-radius": ['case', ['any', ['==', ['get', 'name'], hoveredSrc], ['==', ['get', 'name'], hoveredDest]], 10, 5],
-                        "circle-color": ['case', ['any', ['==', ['get', 'name'], hoveredSrc], ['==', ['get', 'name'], hoveredDest]], '#f39c12', PORT_COLORS.NORMAL],
+                        "circle-color": ['case', ['any', ['==', ['get', 'name'], hoveredSrc], ['==', ['get', 'name'], hoveredDest]], '#B0127B', PORT_COLORS.NORMAL],
                         "circle-stroke-width": 2,
                         "circle-stroke-color": "#ffffff",
                         "circle-opacity": ['case', !isHovering, 1, ['any', ['==', ['get', 'name'], hoveredSrc], ['==', ['get', 'name'], hoveredDest]], 1, 0.3]
@@ -89,12 +89,13 @@ const PortRoutesLayer: React.FC<{ filters?: any }> = ({ filters }) => {
                     type="symbol"
                     layout={{
                         'text-field': ['get', 'name'],
+                        'text-font': ['Cabin Variable'],
                         'text-size': ['case', ['any', ['==', ['get', 'name'], hoveredSrc], ['==', ['get', 'name'], hoveredDest]], 14, 10],
                         'text-anchor': 'top',
                         'text-offset': [0, 0.8]
                     }}
                     paint={{
-                        'text-color': '#2c3e50',
+                        'text-color': '#000000',
                         'text-halo-color': '#ffffff',
                         'text-halo-width': 1.5,
                         'text-opacity': ['case', !isHovering, 1, ['any', ['==', ['get', 'name'], hoveredSrc], ['==', ['get', 'name'], hoveredDest]], 1, 0.1]
@@ -104,34 +105,34 @@ const PortRoutesLayer: React.FC<{ filters?: any }> = ({ filters }) => {
 
             {tooltipData && (
                 <div 
-                    className="fixed z-[9999] pointer-events-none bg-white rounded-lg shadow-2xl overflow-hidden border border-gray-100 font-sans min-w-[240px]"
+                    className="fixed z-[9999] pointer-events-none bg-white border border-black min-w-[240px]"
                     style={{ 
                         left: tooltipData.x + 20, 
                         top: tooltipData.y - 20,
                         transform: 'translate(0, -50%)'
                     }}
                 >
-                    <div className="bg-gray-50 px-3 py-2 border-b border-gray-100 flex items-center gap-2">
-                        <div className="bg-orange-100 p-1 rounded text-orange-600">
+                    <div className="px-3 py-2 border-b border-black flex items-center gap-2">
+                        <div className="">
                             <ArrowRightLeft size={14} />
                         </div>
                         <div className="text-[13px] font-bold text-gray-800">
-                            {tooltipData.data.srcPort} <span className="text-orange-500 mx-1">→</span> {tooltipData.data.destPort}
+                            {tooltipData.data.srcPort} <span className=" mx-1">→</span> {tooltipData.data.destPort}
                         </div>
                     </div>
 
                     <div className="p-3 grid grid-cols-2 gap-3">
                         <div className="flex flex-col">
-                            <div className="flex items-center gap-1 text-gray-400 text-[10px] uppercase font-bold">
-                                <Ship size={12} className="text-blue-500" /> Traffic
+                            <div className="flex items-center gap-1 text-xs">
+                                <Ship size={12} className="" /> Traffic
                             </div>
                             <div className="text-base font-black text-gray-900">
                                 {tooltipData.data.count} <span className="text-[10px] font-normal text-gray-400">Vessels</span>
                             </div>
                         </div>
                         <div className="flex flex-col">
-                            <div className="flex items-center gap-1 text-gray-400 text-[10px] uppercase font-bold">
-                                <Clock size={12} className="text-emerald-500" /> Avg. Time
+                            <div className="flex items-center gap-1 text-xs">
+                                <Clock size={12} className="" /> Avg. Time
                             </div>
                             <div className="text-base font-black text-gray-900">
                                 {Math.round(tooltipData.data.avgDuration)} <span className="text-[10px] font-normal text-gray-400">Min</span>
@@ -139,7 +140,6 @@ const PortRoutesLayer: React.FC<{ filters?: any }> = ({ filters }) => {
                         </div>
                     </div>
                     
-                    <div className="bg-orange-500 h-1 w-full" />
                 </div>
             )}
         </>

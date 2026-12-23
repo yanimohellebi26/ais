@@ -1,97 +1,27 @@
-import React, {useMemo} from "react";
+import React from "react";
 import { useSeasonality } from "../../../hooks/useSeasonality";
-import {AnalyticsFilters} from "./interfaces";
-import { Line } from "react-chartjs-2";
-import { ChartOptions } from "chart.js";
+import { AnalyticsFilters } from "./interfaces";
 
-const MONTH_NAMES = [
-    "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
-];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-interface Props {
-    filters?: AnalyticsFilters;
-}
-
-const SeasonalityMonthlyLineWidget: React.FC<Props> = ({ filters }) => {
-    const { data, loading } = useSeasonality({ filters, granularity: "MONTH", });
-
-    const latestYear = useMemo(() => {
-        if (!data?.length) return new Date().getFullYear();
-        return data[0]?.year ?? new Date().getFullYear();
-    }, [data]);
-
-    const yearData = useMemo(() => {
-        if (!data?.length) return [];
-        return data.filter(d => d.year === latestYear);
-    }, [data, latestYear]);
-
-    if (loading) {
-        return (
-            <div className="flex justify-center items-center h-[150px]">
-                <span className="loading loading-spinner loading-sm" />
-            </div>
-        );
-    }
-
-    if (!yearData.length) {
-        return (
-            <div className="flex justify-center items-center h-[150px] text-sm text-base-content/50">
-                No data available
-            </div>
-        );
-    }
-
-    const chartData = {
-        labels: yearData.map(d =>
-            d.value ? MONTH_NAMES[d.value - 1] : ""
-        ),
-        datasets: [
-            {
-                data: yearData.map(d => d.trajectoryCount),
-                borderColor: "#2563eb",
-                backgroundColor: "rgba(37, 99, 235, 0.1)",
-                fill: true,
-                tension: 0.35,
-                pointRadius: 3,
-                pointHoverRadius: 5,
-            },
-        ],
-    };
-
-    const options: ChartOptions<"line"> = {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: {
-            legend: { display: false },
-            tooltip: {
-                callbacks: {
-                    label: (ctx) => {
-                        const d = yearData[ctx.dataIndex];
-                        return `${MONTH_NAMES[(d.value ?? 1) - 1]}: ${d.trajectoryCount}`;
-                    },
-                },
-            },
-        },
-        scales: {
-            x: {
-                grid: { display: false },
-                ticks: {
-                    font: { size: 10 },
-                },
-            },
-            y: {
-                display: false,
-                beginAtZero: true,
-            },
-        },
-    };
-
+/** Trajectoires commencées par mois, sur la dernière année chargée. */
+const SeasonalityWidget: React.FC<{ filters?: AnalyticsFilters }> = ({ filters }) => {
+    const { data, loading } = useSeasonality({ filters, granularity: "MONTH" });
+    if (loading) return <p className="note">Loading</p>;
+    const rows = data.filter((d) => d.year === data[0]?.year);
+    if (!rows.length) return <p>No trajectory matches these filters.</p>;
+    const max = Math.max(...rows.map((d) => d.trajectoryCount), 1);
+    const label = (v: number | null) => MONTHS[(v ?? 1) - 1];
     return (
-        <div className="w-full h-[150px]">
-            <Line data={chartData} options={options} />
+        <div className="columns" role="img" aria-label={`Trajectories started by month: ${rows.map((d) => `${label(d.value)} ${d.trajectoryCount}`).join(", ")}`}>
+                {rows.map((d, i) => (
+                    <span key={i} title={`${label(d.value)}: ${d.trajectoryCount}`}>
+                        <i style={{ height: `${(d.trajectoryCount / max) * 100}%` }} />
+                        <b>{label(d.value)}</b>
+                    </span>
+                ))}
         </div>
     );
 };
 
-export default SeasonalityMonthlyLineWidget;
+export default SeasonalityWidget;

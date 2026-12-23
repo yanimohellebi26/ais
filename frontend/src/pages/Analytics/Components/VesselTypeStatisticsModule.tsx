@@ -1,12 +1,10 @@
 import React, { useEffect, useState, useMemo } from "react";
-import {useLocation, useNavigate} from "react-router-dom";
+import {useLocation} from "react-router-dom";
 import { useVesselTypeStats } from "../../../hooks/useVesselTypeStats";
 import { VesselTypeStat } from "../../../hooks/useVesselTypeStats";
 import {
     Chart as ChartJS,
-    CategoryScale,
     LinearScale,
-    BarElement,
     Title,
     Tooltip,
     Legend,
@@ -16,37 +14,37 @@ import {
     ChartOptions,
     TooltipItem
 } from "chart.js";
-import { Bar, Radar, Scatter } from "react-chartjs-2";
-import {ArrowLeft, BarChart3, RadarIcon, ScatterChart} from "lucide-react";
-import Breadcrumbs from "../../../components/BaseComponents/Breadcrumbs";
+import { Radar, Scatter } from "react-chartjs-2";
 import {AnalyticsFilters} from "./interfaces";
+import { typeLabel } from "../../../demo/vesselLabels";
+import AnalyticsHeading from "./AnalyticsHeading";
+import BarRows from "./BarRows";
+import { BAR, BAR_SOFT, GRID, SERIES } from "./chartTheme";
 
-ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend, RadialLinearScale, PointElement, LineElement);
+ChartJS.register(LinearScale, Title, Tooltip, Legend, RadialLinearScale, PointElement, LineElement);
 
 interface Props {
     filters?: AnalyticsFilters;
 }
 
-const PRIMARY_COLOR = "#FF9F40";
-const SECONDARY_COLOR = "rgba(37, 99, 235, 0.3)";
 
 type Metric = "trajectory" | "distance" | "speed" | "avgDistance" | "totalDuration" | "avgDuration" | "efficiency";
 type ChartType = "bar" | "radar" | "scatter";
 
 const CHART_LABELS: Record<ChartType, string> = {
-    bar: "Classement",
-    scatter: "Performance",
-    radar: "Profil",
+    bar: "Ranking",
+    scatter: "Distance and speed",
+    radar: "Profile",
 };
 
 const METRIC_LABELS: Record<Metric, string> = {
-    trajectory: "Number of Trajectories",
-    distance: "Total Distance (km)",
-    speed: "Average Speed (km/h)",
-    avgDistance: "Average Distance (km)",
-    totalDuration: "Total Duration (h)",
-    avgDuration: "Average Duration (h)",
-    efficiency: "Efficiency (km/h)",
+    trajectory: "Number of trajectories",
+    distance: "Total distance (km)",
+    speed: "Average speed (km/h)",
+    avgDistance: "Average distance (km)",
+    totalDuration: "Total duration (h)",
+    avgDuration: "Average duration (h)",
+    efficiency: "Distance per hour (km/h)",
 };
 
 const METRIC_ACCESSORS: Record<Metric, (d: VesselTypeStat ) => number> = {
@@ -59,18 +57,9 @@ const METRIC_ACCESSORS: Record<Metric, (d: VesselTypeStat ) => number> = {
     efficiency: d => d.efficiencyKmh,
 };
 
-const HORIZONTAL_METRICS: Metric[] = ["distance", "avgDistance", "totalDuration", "avgDuration"];
-
-const RADAR_COLORS = [
-    { border: "#2563eb", background: "rgba(37, 99, 235, 0.15)" },
-    { border: "#16a34a", background: "rgba(22, 163, 74, 0.15)" },
-    { border: "#dc2626", background: "rgba(220, 38, 38, 0.15)" },
-    { border: "#9333ea", background: "rgba(147, 51, 234, 0.15)" },
-    { border: "#ea580c", background: "rgba(234, 88, 12, 0.15)" },
-];
+const RADAR_COLORS = SERIES.map((border) => ({ border, background: `${border}14` }));
 
 const VesselTypeStatisticsModule: React.FC<Props> = ({ filters }) => {
-    const navigate = useNavigate();
     const location = useLocation();
 
     const initialFilters: AnalyticsFilters = useMemo( () =>
@@ -153,60 +142,22 @@ const VesselTypeStatisticsModule: React.FC<Props> = ({ filters }) => {
     }, [metricData]);
 
     const backgroundColors = metricData.map((_, index) =>
-        index === 0 ? PRIMARY_COLOR : SECONDARY_COLOR
+        index === 0 ? BAR : BAR_SOFT
     );
-
-    const chartData = {
-        labels: metricData.map(d => d.vesselTypeDescription),
-        datasets: [
-            {
-                label: METRIC_LABELS[metric],
-                data: metricData.map(d => METRIC_ACCESSORS[metric](d)),
-                backgroundColor: backgroundColors,
-                borderWidth: metricData.map((_, i) => (i === 0 ? 2 : 0)),
-                borderColor: metricData.map((_, i) =>
-                    i === 0 ? "#1e40af" : "transparent"
-                ),
-            },
-        ],
-    };
-
-    const options: ChartOptions<"bar"> = {
-        responsive: true,
-        maintainAspectRatio: false,
-        indexAxis: HORIZONTAL_METRICS.includes(metric) ? "y" : "x",
-        plugins: {
-            legend: { display: false },
-            tooltip: {
-                callbacks: {
-                    label: (ctx: TooltipItem<"bar">) => {
-                        const item = metricData[ctx.dataIndex];
-                        const value = ctx.raw;
-
-                        return [
-                            `Type: ${item.vesselTypeDescription}`,
-                            `Group: ${item.vesselGroup}`,
-                            `${ctx.dataset.label}: ${value}`,
-                        ];
-                    },
-                },
-            },
-        },
-    };
 
     const radarData = {
         labels: [
             "Trajectories",
-            "Total Distance (km)",
-            "Avg Speed (km/h)",
-            "Avg Distance (km)",
-            "Total Duration (h)",
-            "Avg Duration (h)",
-            "Efficiency (km/h)",
+            "Total km",
+            "Speed",
+            "Average km",
+            "Total hours",
+            "Average hours",
+            "Km per hour",
         ],
 
         datasets: metricData.slice(0, 5).map((d, idx) => ({
-            label: d.vesselTypeDescription,
+            label: typeLabel(d.vesselTypeDescription),
             data: normalizedRadarData[idx],
             backgroundColor: RADAR_COLORS[idx].background,
             borderColor:  RADAR_COLORS[idx].border,
@@ -230,11 +181,11 @@ const VesselTypeStatisticsModule: React.FC<Props> = ({ filters }) => {
                         const realValues = [
                             `Trajectories: ${vessel.trajectoryCount}`,
                             `Total Distance: ${vessel.totalDistanceKm} km`,
-                            `Avg Speed: ${vessel.avgSpeedKmh} km/h`,
-                            `Avg Distance: ${vessel.avgDistanceKm} km`,
+                            `Average speed: ${vessel.avgSpeedKmh} km/h`,
+                            `Average distance: ${vessel.avgDistanceKm} km`,
                             `Total Duration: ${vessel.totalDurationHours} h`,
-                            `Avg Duration: ${vessel.avgDurationHours} h`,
-                            `Efficiency: ${vessel.efficiencyKmh} km/h`,
+                            `Average duration: ${vessel.avgDurationHours} h`,
+                            `Distance per hour: ${vessel.efficiencyKmh} km/h`,
                         ];
 
                         return realValues[ctx.dataIndex] ?? "";
@@ -267,9 +218,7 @@ const VesselTypeStatisticsModule: React.FC<Props> = ({ filters }) => {
 
             backgroundColor: backgroundColors,
             borderWidth: metricData.map((_, i) => (i === 0 ? 2 : 1)),
-            borderColor: metricData.map((_, i) =>
-                i === 0 ? "#1e40af" : "rgba(37, 99, 235, 0.8)"
-            ),
+            borderColor: "#000000",
             pointRadius: metricData.map(d =>
                 6 + (d.trajectoryCount / maxTrajectories) * 18
             ),
@@ -293,7 +242,7 @@ const VesselTypeStatisticsModule: React.FC<Props> = ({ filters }) => {
                         return [
                             d.vesselTypeDescription,
                             `Distance: ${d.totalDistanceKm} km`,
-                            `Efficiency: ${d.efficiencyKmh} km/h`,
+                            `Distance per hour: ${d.efficiencyKmh} km/h`,
                             `Trajectories: ${d.trajectoryCount}`,
                         ];
                     },
@@ -304,32 +253,23 @@ const VesselTypeStatisticsModule: React.FC<Props> = ({ filters }) => {
             x: {
                 title: {
                     display: true,
-                    text: "Total Distance (km)",
+                    text: "Total distance (km)",
                 },
-                grid: { color: "rgba(0,0,0,0.05)" },
+                grid: { color: GRID },
             },
             y: {
                 title: {
                     display: true,
-                    text: "Efficiency (km/h)",
+                    text: "Distance per hour (km/h)",
                 },
-                grid: { color: "rgba(0,0,0,0.05)" },
+                grid: { color: GRID },
             },
         },
     };
 
     return (
         <>
-            <Breadcrumbs />
-            <div className="flex gap-4 mt-4">
-                <button className="btn btn-sm btn-outline"
-                        onClick={() => navigate("/dashboard/analytics", { state: { filters: initialFilters } })}
-                >
-                    <ArrowLeft />
-                    Back
-                </button>
-                <h1 className="text-2xl font-semibold pb-4">Vessel Type Statistics</h1>
-            </div>
+            <AnalyticsHeading title="Vessel types" filters={initialFilters} />
 
             <div className="flex gap-2 mt-4">
                 {(["bar", "radar", "scatter"] as ChartType[]).map((type) => (
@@ -338,31 +278,23 @@ const VesselTypeStatisticsModule: React.FC<Props> = ({ filters }) => {
                         className={`btn btn-sm ${chartType === type ? "btn-primary" : "btn-outline"}`}
                         onClick={() => setChartType(type)}
                     >
-                        {type === "bar" && <BarChart3 size={16} />}
-                        {type === "radar" && <RadarIcon size={16} />}
-                        {type === "scatter" && <ScatterChart size={16} />}
                         {CHART_LABELS[type]}
                     </button>
                 ))}
             </div>
 
             {chartType === "bar" && (
-                <div className="flex flex-wrap gap-2 mt-4">
-                    {(Object.keys(METRIC_LABELS) as Metric[]).map((m) => (
-                        <button
-                            key={m}
-                            className={`btn btn-sm ${metric === m ? "btn-primary" : "btn-outline"}`}
-                            onClick={() => setMetric(m)}
-                        >
-                            {METRIC_LABELS[m]}
-                        </button>
-                    ))}
-                </div>
+                <label className="block mt-4">
+                    <span className="block mb-1">Rank by</span>
+                    <select className="select select-sm w-full" value={metric} onChange={(e) => setMetric(e.target.value as Metric)}>
+                        {(Object.keys(METRIC_LABELS) as Metric[]).map((m) => <option key={m} value={m}>{METRIC_LABELS[m]}</option>)}
+                    </select>
+                </label>
             )}
 
-            <div className="form-control w-64 mt-4 mb-4">
+            <div className="mt-4 mb-4">
                 <label className="label">
-                    <span className="label-text font-medium">Top N vessel types</span>
+                    <span className="label-text font-medium">Types shown</span>
                 </label>
                 <input
                     type="range"
@@ -371,13 +303,13 @@ const VesselTypeStatisticsModule: React.FC<Props> = ({ filters }) => {
                     step={5}
                     value={topN}
                     disabled={isSliderDisabled}
-                    className={`range range-sm ${isSliderDisabled ? "range-ghost opacity-40 cursor-not-allowed" : "range-primary"}`}
+                    className={`range range-sm ${isSliderDisabled ? "range-ghost opacity-40 cursor-not-allowed" : "w-full"}`}
                     onChange={(e) => !isSliderDisabled && setTopN(Number(e.target.value))}
                 />
-                <div className="text-xs mt-1 text-gray-500 text-right">
+                <div className="text-right">
                     {isSliderDisabled
-                        ? "Fixed to top 5 in profil mode"
-                        : `Top ${topN} vessel types${chartType === "bar" ? ` for ${METRIC_LABELS[metric]}` : ""}`
+                        ? "Always the top 5 in this view"
+                        : `Top ${topN}`
                     }
                 </div>
             </div>
@@ -388,18 +320,25 @@ const VesselTypeStatisticsModule: React.FC<Props> = ({ filters }) => {
                 </div>
             )}
             {!loading && metricData.length === 0 && (
-                <div className="mt-6 text-center text-gray-500">
+                <div className="mt-6 text-center ">
                     No data available for the selected filters.
                 </div>
             )}
 
-            {!loading && metricData.length > 0 && (
-                <div className="card bg-base-100 shadow p-6 h-[450px]">
-                    <div className="w-full h-full">
-                        {chartType === "bar" && <Bar key={metric} data={chartData} options={options} />}
-                        {chartType === "radar" && <Radar data={radarData} options={radarOptions} />}
-                        {chartType === "scatter" && <Scatter data={scatterData} options={scatterOptions} />}
-                    </div>
+            {!loading && metricData.length > 0 && chartType === "bar" && (
+                <BarRows
+                    rows={metricData.map((d) => ({
+                        key: d.vesselTypeDescription,
+                        label: typeLabel(d.vesselTypeDescription),
+                        value: METRIC_ACCESSORS[metric](d),
+                        text: METRIC_ACCESSORS[metric](d).toLocaleString("en-US", { maximumFractionDigits: 1 }),
+                    }))}
+                />
+            )}
+            {!loading && metricData.length > 0 && chartType !== "bar" && (
+                <div className="h-[400px]">
+                    {chartType === "radar" && <Radar data={radarData} options={radarOptions} />}
+                    {chartType === "scatter" && <Scatter data={scatterData} options={scatterOptions} />}
                 </div>
             )}
         </>

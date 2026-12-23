@@ -10,23 +10,26 @@ import { format } from "date-fns";
 import { Map as MapLibreMap, Source, Layer } from "@vis.gl/react-maplibre";
 import { MapMouseEvent } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { MAP_STYLES, DEFAULT_VIEW_STATE_PREVIEW } from "../../Map/constants/mapStyles";
+import { MAP_STYLE, DEFAULT_VIEW_STATE_PREVIEW } from "../../Map/constants/mapStyles";
 import { createRadiusCircle } from "../../Map/utils/mapGeometry";
 
 interface Props {
     filters: AnalyticsFilters;
     onFiltersChange: (filters: AnalyticsFilters) => void;
     onReset: () => void;
+    /** visiteur : une seule journée chargée, donc pas de choix de dates ni de zone */
+    visitor?: boolean;
 }
 
 const TableFilters: React.FC<Props> = ({
                                                filters,
                                                onFiltersChange,
-                                               onReset
+                                               onReset,
+                                               visitor = false
                                            }) => {
 
     const [localFilters, setLocalFilters] = useState<AnalyticsFilters>(filters);
-    const [isExpanded, setIsExpanded] = useState(true);
+    const [isExpanded, setIsExpanded] = useState(false);
     const [countries, setCountries] = useState<any[]>([]);
     const [vesselTypes, setVesselTypes] = useState<any[]>([]);
 
@@ -178,16 +181,17 @@ const TableFilters: React.FC<Props> = ({
         Object.values(localFilters).filter(v => v !== undefined && v !== "").length;
 
     return (
-        <div className="card bg-base-200 mb-4">
-            <div className="card-body p-4">
+        <div className="filters">
+            <div>
 
                 <div className="flex justify-between items-center">
                     <button
-                        className="btn btn-sm btn-ghost"
+                        className="btn btn-sm"
+                        aria-expanded={isExpanded}
                         onClick={() => setIsExpanded(!isExpanded)}
                     >
                         {isExpanded ? <ChevronDown /> : <ChevronRight />}
-                        Analytics Filters
+                        Filters
                         {activeFiltersCount > 0 && (
                             <span className="badge badge-primary badge-sm ml-2">
                                 {activeFiltersCount}
@@ -200,7 +204,7 @@ const TableFilters: React.FC<Props> = ({
                             className="btn btn-sm btn-outline"
                             onClick={handleReset}
                         >
-                            Reset All
+                            Reset
                         </button>
                     )}
                 </div>
@@ -209,10 +213,10 @@ const TableFilters: React.FC<Props> = ({
                     <div className="space-y-4 mt-4">
 
                         {/* COUNTRY + VESSEL TYPE */}
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="grid grid-cols-1 gap-4">
                             <div className="form-control">
                                 <label className="label">
-                                    <span className="label-text">Country</span>
+                                    <span className="label-text">Flag</span>
                                 </label>
                                 <select
                                     className="select select-bordered select-sm w-full"
@@ -222,7 +226,7 @@ const TableFilters: React.FC<Props> = ({
                                     }
                                     disabled={loading}
                                 >
-                                    <option value="">All countries</option>
+                                    <option value="">All flags</option>
                                     {groupedCountries.map(c => (
                                         <option key={c.name} value={c.name}>
                                             {c.name} ({c.mids.join(", ")})
@@ -233,7 +237,7 @@ const TableFilters: React.FC<Props> = ({
 
                             <div className="form-control">
                                 <label className="label">
-                                    <span className="label-text">Vessel Group</span>
+                                    <span className="label-text">Vessel group</span>
                                 </label>
                                 <select
                                     className="select select-bordered select-sm w-full"
@@ -254,11 +258,11 @@ const TableFilters: React.FC<Props> = ({
 
                         </div>
 
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {!visitor && <div className="grid grid-cols-1 gap-4">
                             {/* DATES */}
                             <div className="form-control">
                                 <label className="label">
-                                    <span className="label-text">Date Range</span>
+                                    <span className="label-text">Dates</span>
                                 </label>
 
                                 <div className="bg-base-100 border border-base-300 rounded-xl p-3">
@@ -317,7 +321,7 @@ const TableFilters: React.FC<Props> = ({
                                     >
                                         <MapLibreMap
                                             initialViewState={DEFAULT_VIEW_STATE_PREVIEW}
-                                            mapStyle={MAP_STYLES.STANDARD}
+                                            mapStyle={MAP_STYLE}
                                             style={{ width: "100%", height: "100%" }}
                                             onClick={handleMapClick}
                                             cursor="crosshair"
@@ -329,7 +333,7 @@ const TableFilters: React.FC<Props> = ({
                                                         type="circle"
                                                         paint={{
                                                             "circle-radius": 7,
-                                                            "circle-color": "#ef4444",
+                                                            "circle-color": "#B0127B",
                                                             "circle-stroke-width": 2,
                                                             "circle-stroke-color": "#ffffff",
                                                         }}
@@ -343,7 +347,7 @@ const TableFilters: React.FC<Props> = ({
                                                         id="radius-fill"
                                                         type="fill"
                                                         paint={{
-                                                            "fill-color": "#3b82f6",
+                                                            "fill-color": "#B0127B",
                                                             "fill-opacity": 0.1,
                                                         }}
                                                     />
@@ -351,7 +355,7 @@ const TableFilters: React.FC<Props> = ({
                                                         id="radius-outline"
                                                         type="line"
                                                         paint={{
-                                                            "line-color": "#3b82f6",
+                                                            "line-color": "#B0127B",
                                                             "line-width": 2,
                                                         }}
                                                     />
@@ -384,7 +388,7 @@ const TableFilters: React.FC<Props> = ({
                                     )}
                                 </div>
                             </div>
-                        </div>
+                        </div>}
 
                     </div>
                 )}

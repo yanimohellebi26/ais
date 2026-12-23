@@ -12,7 +12,7 @@ const Card: React.FC<CardsProps> = ({
     return (
         <div
             className={`card
-                rounded-2xl shadow-sm bg-base-100 p-4
+                bg-base-100 border border-black p-4
                 ${className ?? ""}
             `}
         >

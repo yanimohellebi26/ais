@@ -1,241 +1,117 @@
-import React, { useEffect, useMemo, useState } from "react";
-import { useReactTable, getCoreRowModel, ColumnDef } from "@tanstack/react-table";
-import { useApi } from "../../../hooks/useApi";
+import React, { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { toast } from "react-toastify";
+import { useIsVisitor } from "../../../demo/useIsVisitor";
+import { typeLabel } from "../../../demo/vesselLabels";
+import { useApi } from "../../../hooks/useApi";
 import { ApiError } from "../../../types";
-import TableControls from "./TableControls";
-import TableDisplay from "./TableDisplay";
-import TablePagination from "./TablePagination";
-import TableFilters from "./TableFilters";
-import RequestModal from "./RequestModal";
 import { Vessel } from "../interfaces";
-import {useLoading} from "../../../context/LoadingContext";
-import {VesselFilters} from "./interfaces";
+import RequestModal from "./RequestModal";
+import TableFilters from "./TableFilters";
+import TablePagination from "./TablePagination";
+import { VesselFilters } from "./interfaces";
 
+const PAGE_SIZE = 50;
+
+const SORTS = [
+    { value: "vesselName,asc", label: "Name" },
+    { value: "length,desc", label: "Longest first" },
+    { value: "baseDateTime,desc", label: "Last heard first" },
+    { value: "mmsi,asc", label: "MMSI" },
+];
+
+/** Liste des navires dans un volet : une ligne par navire, son type en toutes lettres, lien vers sa fiche. */
 const TableShips: React.FC = () => {
-    const [data, setData] = useState<Vessel[]>([]);
-    const { setLoading } = useLoading();
+    const visitor = useIsVisitor();
+    const api = useApi();
+    const [data, setData] = useState<Vessel[] | null>(null);
     const [totalItems, setTotalItems] = useState(0);
     const [pageIndex, setPageIndex] = useState(0);
-    const [pageSize] = useState(50);
-
-    const [visibleColumns, setVisibleColumns] = useState<string[]>([
-        'mmsi',
-        'vesselName',
-        'country',
-        'vesselType',
-        'baseDateTime',
-        'locked'
-    ]);
-
-    const [searchTerm, setSearchTerm] = useState('');
+    const [input, setInput] = useState("");
+    const [searchTerm, setSearchTerm] = useState("");
     const [filters, setFilters] = useState<VesselFilters>({});
-    const [sortColumn, setSortColumn] = useState<string>('baseDateTime');
-    const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
-    const [isModalOpen, setIsModalOpen] = useState(false);
-    const [selectedVessel, setSelectedVessel] = useState<Vessel | null>(null);
-
-    const api = useApi();
-
-    const handleRequestClick = (vessel: Vessel) => {
-        setSelectedVessel(vessel);
-        setIsModalOpen(true);
-    };
-
-    const allColumns = useMemo<ColumnDef<Vessel, any>[]>(() => [
-        { id: 'mmsi', accessorKey: 'mmsi', header: 'MMSI' },
-        { id: 'imo', accessorKey: 'imo', header: 'IMO' },
-        { id: 'vesselName', accessorKey: 'vesselName', header: 'Name' },
-        { id: 'vesselType', accessorKey: 'vesselType', header: 'Vessel Type' },
-        { id: 'vesselTypeName', accessorKey: 'vesselTypeName', header: 'Vessel Type Name' },
-        { id: 'cargoType', accessorKey: 'cargoType', header: 'Cargo Type' },
-        { id: 'cargoTypeName', accessorKey: 'cargoTypeName', header: 'Cargo Type Name' },
-        { id: 'length', accessorKey: 'length', header: 'Length' },
-        { id: 'width', accessorKey: 'width', header: 'Width' },
-        { id: 'draft', accessorKey: 'draft', header: 'Draft' },
-        { id: 'transceiverClass', accessorKey: 'transceiverClass', header: 'Transceiver Class' },
-        { id: 'country', 'accessorKey': 'country', header: 'Country', enableSorting: false },
-        { id: 'baseDateTime', accessorKey: 'baseDateTime', header: 'Base Date Time' },
-        {
-            id: 'locked',
-            accessorKey: 'locked',
-            header: 'Locked',
-            cell: props => {
-                const vessel = props.row.original;
-                return !props.getValue() ? (
-                    <button className="btn btn-xs btn-primary btn-outline" onClick={() => handleRequestClick(vessel)}>Request</button>
-                ) : null;
-            }
-        },
-    ], []);
-
-    const columns = useMemo(
-        () => allColumns.filter(col => visibleColumns.includes(col.id as string)),
-        [allColumns, visibleColumns]
-    );
+    const [sort, setSort] = useState(SORTS[0].value);
+    const [requested, setRequested] = useState<Vessel | null>(null);
 
     useEffect(() => {
-        async function fetchData() {
-            try {
-                setLoading(true);
-
-                // Build query params
-                const params: Record<string, string> = {
-                    page: pageIndex.toString(),
-                    size: pageSize.toString(),
-                    sort: `${sortColumn},${sortOrder}`,
-                };
-
-                // Add search term
-                if (searchTerm) {
-                    params.search = searchTerm;
-                }
-
-                // Add filters
-                if (filters.country) params.country = filters.country;
-                if (filters.vesselType) params.vesselType = filters.vesselType.toString();
-                if (filters.vesselGroup) params.vesselGroup = filters.vesselGroup.toString();
-                if (filters.minLength !== undefined) params.minLength = filters.minLength.toString();
-                if (filters.maxLength !== undefined) params.maxLength = filters.maxLength.toString();
-                if (filters.minWidth !== undefined) params.minWidth = filters.minWidth.toString();
-                if (filters.maxWidth !== undefined) params.maxWidth = filters.maxWidth.toString();
-                if (filters.minDraft !== undefined) params.minDraft = filters.minDraft.toString();
-                if (filters.maxDraft !== undefined) params.maxDraft = filters.maxDraft.toString();
-
-                const query = new URLSearchParams(params);
-
-                const response = await api(`/api/v1/vessels?${query.toString()}`, {
-                    method: 'GET',
-                    headers: { 'Content-Type': 'application/json' }
-                });
-
-                const cleaned = (response.content || []).map((v: any) => ({
-                    id: v.id ?? '-',
-                    mmsi: v.mmsi ?? '-',
-                    imo: v.imo ?? '-',
-                    vesselName: v.vesselName ?? '-',
-                    callSign: v.callSign ?? '-',
-                    vesselType: v.vesselType && v.vesselType !== 0 ? v.vesselType : '-',
-                    vesselTypeName: v.vesselTypeName ?? '-',
-                    cargoType: v.cargoType && v.cargoType !== 0 ? v.cargoType : '-',
-                    cargoTypeName: v.cargoTypeName ?? '-',
-                    length: v.length ?? '-',
-                    width: v.width ?? '-',
-                    draft: v.draft ?? '-',
-                    transceiverClass: v.transceiverClass ?? '-',
-                    locked: v.locked ?? false,
-                    country: v.country ?? '-',
-                    baseDateTime: v.baseDateTime
-                        ? new Date(v.baseDateTime).toISOString().split('T')[0]
-                        : '-',
-                })) as Vessel[];
-
-                setData(cleaned);
-                setTotalItems(response.page?.totalElements ?? 0);
-            } catch (e) {
-                if ("statusCode" in (e as any)) {
-                    const err = e as ApiError;
-                    toast.error(`${err.statusCode} - ${err.message}`);
-                } else {
-                    toast.error("Unexpected error occurred");
-                }
-            } finally {
-                setLoading(false);
-            }
-        }
-
-        fetchData();
-    }, [pageIndex, pageSize, searchTerm, sortColumn, sortOrder, filters]);
-
-    const table = useReactTable({
-        data,
-        columns,
-        pageCount: Math.ceil(totalItems / pageSize),
-        state: { pagination: { pageIndex, pageSize } },
-        manualPagination: true,
-        getCoreRowModel: getCoreRowModel(),
-    });
-
-    const toggleColumn = (colId: string) => {
-        setVisibleColumns(prev =>
-            prev.includes(colId) ? prev.filter(c => c !== colId) : [...prev, colId]
-        );
-    };
-
-    const toggleSort = (col: string) => {
-        const columnDef = allColumns.find(c => c.id === col);
-        if (!columnDef || columnDef.enableSorting === false) return;
-
-        if (col === sortColumn) setSortOrder(prev => (prev === 'asc' ? 'desc' : 'asc'));
-        else {
-            setSortColumn(col);
-            setSortOrder('asc');
-        }
-    };
-
-    const filtersAreEqual = (a: VesselFilters, b: VesselFilters) => {
-        return JSON.stringify(a) === JSON.stringify(b);
-    };
-
-    const handleFiltersChange = (newFilters: VesselFilters) => {
-        if (!filtersAreEqual(filters, newFilters)) {
-            setFilters(newFilters);
+        const handler = setTimeout(() => {
+            setSearchTerm(input.trim());
             setPageIndex(0);
-        }
-    };
+        }, 300);
+        return () => clearTimeout(handler);
+    }, [input]);
 
-    const handleResetFilters = () => {
-        setFilters({});
-        setPageIndex(0);
-    };
+    useEffect(() => {
+        let alive = true;
+        const params = new URLSearchParams({ page: String(pageIndex), size: String(PAGE_SIZE), sort });
+        if (searchTerm) params.set("search", searchTerm);
+        for (const [key, value] of Object.entries(filters)) {
+            if (value !== undefined && value !== "") params.set(key, String(value));
+        }
+        api(`/api/v1/vessels?${params}`)
+            .then((r) => {
+                if (!alive) return;
+                setData(r.content ?? []);
+                setTotalItems(r.page?.totalElements ?? 0);
+            })
+            .catch((e: ApiError) => {
+                if (!alive) return;
+                setData([]);
+                toast.error(e.message || "The vessels could not be loaded");
+            });
+        return () => {
+            alive = false;
+        };
+    }, [api, pageIndex, searchTerm, sort, filters]);
+
+    const changeFilters = useCallback((next: VesselFilters) => {
+        setFilters((old) => {
+            if (JSON.stringify(old) === JSON.stringify(next)) return old;
+            setPageIndex(0);
+            return next;
+        });
+    }, []);
 
     return (
-        <div>
-            <h1 className="text-2xl font-semibold mb-4">All ships available</h1>
-
-            <TableControls
-                searchTerm={searchTerm}
-                setSearchTerm={setSearchTerm}
-                allColumns={allColumns.map(c => ({
-                    id: c.id,
-                    header: typeof c.header === 'string' ? c.header : '-'
-                }))}
-                visibleColumns={visibleColumns}
-                toggleColumn={toggleColumn}
-                totalShips={totalItems}
-            />
-
-            <TableFilters
-                filters={filters}
-                onFiltersChange={handleFiltersChange}
-                onReset={handleResetFilters}
-            />
-
-            <div className="card bg-base-200 mb-4">
-                <div className="card-body p-4">
-                    <TableDisplay
-                        table={table}
-                        sortColumn={sortColumn}
-                        sortOrder={sortOrder}
-                        toggleSort={toggleSort}
-                    />
-
-                    <TablePagination
-                        pageIndex={pageIndex}
-                        totalItems={totalItems}
-                        pageSize={pageSize}
-                        setPageIndex={setPageIndex}
-                    />
-                </div>
+        <>
+            <h1>Vessels</h1>
+            <div className="list-controls">
+                <label>
+                    <span>Name or MMSI</span>
+                    <input type="search" className="input input-sm w-full" value={input} onChange={(e) => setInput(e.target.value)} />
+                </label>
+                <label>
+                    <span>Sort by</span>
+                    <select className="select select-sm w-full" value={sort} onChange={(e) => { setSort(e.target.value); setPageIndex(0); }}>
+                        {SORTS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+                    </select>
+                </label>
             </div>
+            <TableFilters filters={filters} onFiltersChange={changeFilters} onReset={() => changeFilters({})} />
 
-            {isModalOpen && selectedVessel && (
-                <RequestModal
-                    vessel={selectedVessel}
-                    onClose={() => setIsModalOpen(false)}
-                />
+            <p className="note" role="status">
+                {data === null ? "Loading" : `${totalItems.toLocaleString("en-US")} ${totalItems === 1 ? "vessel" : "vessels"}`}
+            </p>
+            {data?.length === 0 && <p>No vessel matches. Check the spelling, or reset the filters.</p>}
+            <ul className="ships">
+                {data?.map((v) => (
+                    <li key={v.id}>
+                        <Link to={`/dashboard/ships/details/${v.id}`} state={{ vessel: v }}>
+                            <strong>{v.vesselName || "Unnamed vessel"}</strong>
+                            <span>{typeLabel(v.vesselTypeName)}{v.length ? `, ${v.length} m` : ""}</span>
+                            <span className="ships-flag">{v.country ?? "Flag unknown"}</span>
+                        </Link>
+                        {!visitor && !v.locked && (
+                            <button type="button" className="btn btn-xs" onClick={() => setRequested(v)}>Request ownership</button>
+                        )}
+                    </li>
+                ))}
+            </ul>
+            {totalItems > PAGE_SIZE && (
+                <TablePagination pageIndex={pageIndex} totalItems={totalItems} pageSize={PAGE_SIZE} setPageIndex={setPageIndex} />
             )}
-        </div>
+            {requested && <RequestModal vessel={requested} onClose={() => setRequested(null)} />}
+        </>
     );
 };
 

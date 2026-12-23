@@ -162,14 +162,10 @@ const VesselLayer: React.FC<Props> = ({
                     type="circle"
                     filter={["has", "point_count"]}
                     paint={{
-                        "circle-color": [
-                            "step",
-                            ["get", "point_count"],
-                            "#51bbd6", 10,
-                            "#3b84aa", 30,
-                            "#032f53",
-                        ],
-                        "circle-radius": ["step", ["get", "point_count"], 15, 10, 20, 30, 25],
+                        "circle-color": "#FFFFFF",
+                        "circle-radius": ["step", ["get", "point_count"], 11, 10, 14, 30, 18],
+                        "circle-stroke-color": VESSEL_COLORS.NORMAL,
+                        "circle-stroke-width": 1.2,
                     }}
                 />
 
@@ -179,11 +175,11 @@ const VesselLayer: React.FC<Props> = ({
                     filter={["has", "point_count"]}
                     layout={{
                         "text-field": "{point_count_abbreviated}",
-                        "text-font": ["Open Sans Bold"],
+                        "text-font": ["Cabin Variable"],
                         "text-size": 12
                     }}
                     paint={{
-                        "text-color": "#ffffff",
+                        "text-color": VESSEL_COLORS.NORMAL,
                     }}
                 />
 
@@ -195,8 +191,8 @@ const VesselLayer: React.FC<Props> = ({
                         "circle-radius": [
                             "case",
                             ["boolean", ["feature-state", "hover"], false],
-                            10,
-                            6
+                            8,
+                            4
                         ],
                         "circle-color": [
                             "case",
@@ -206,8 +202,13 @@ const VesselLayer: React.FC<Props> = ({
                             VESSEL_COLORS.SELECTED,
                             VESSEL_COLORS.NORMAL
                         ],
-                        "circle-stroke-width": 2,
-                        "circle-stroke-color": "#FFFFFF",
+                        "circle-stroke-width": 1.5,
+                        "circle-stroke-color": [
+                            "case",
+                            ["==", ["get", "id"], targetPositionId ?? -1],
+                            VESSEL_COLORS.SELECTED,
+                            "#FFFFFF"
+                        ],
                     }}
                 />
             </Source>

@@ -2,11 +2,14 @@
 /** L'accueil ne promet que ce que l'application fait, et dit d'où viennent les données. */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, render } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { AuthProvider } from "../../context/AuthContext";
 import Home from "./Home";
+
+// jsdom n'a pas WebGL : la carte est vérifiée dans un navigateur, ici on lit les textes.
+vi.mock("./HomeChart", () => ({ default: () => null }));
 
 afterEach(cleanup);
 

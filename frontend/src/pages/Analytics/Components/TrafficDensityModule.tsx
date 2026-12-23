@@ -1,31 +1,35 @@
-import React from "react";
-import Breadcrumbs from "../../../components/BaseComponents/Breadcrumbs";
-import TrafficDensityMap from "../../Map/components/TrafficDensityMap";
-import {ArrowLeft} from "lucide-react";
-import { useNavigate, useLocation } from "react-router-dom";
+import React, { useEffect, useMemo, useState } from "react";
+import { useLocation } from "react-router-dom";
+import { useChart } from "../../../chart/ChartContext";
+import type { AnalyticsFilters } from "./interfaces";
+import AnalyticsHeading from "./AnalyticsHeading";
 
-interface Props {
-    filters?: any;
-}
-
-const TrafficDensityModule: React.FC<Props> = ({ filters }) => {
-    const navigate = useNavigate();
+/** Densité du trafic : la couche est posée sur la carte principale, le volet n'a que ses réglages. */
+const TrafficDensityModule: React.FC = () => {
     const location = useLocation();
+    const filters = useMemo<AnalyticsFilters>(() => (location.state as any)?.filters || {}, [location.state]);
+    const [gridSize, setGridSize] = useState(0.1);
+    const { setOverlay } = useChart();
 
-    const initialFilters = filters || (location.state as any)?.filters || {};
+    useEffect(() => {
+        setOverlay({ kind: "density", filters, gridSize });
+    }, [filters, gridSize, setOverlay]);
+    useEffect(() => () => setOverlay(null), [setOverlay]);
 
     return (
         <>
-            <Breadcrumbs />
-            <div className="flex gap-4 mt-4">
-                <button className="btn btn-sm btn-outline" onClick={() => navigate("/dashboard/analytics", { state: { filters: initialFilters } })}>
-                    <ArrowLeft />
-                    Back
-                </button>
-                <h1 className="text-2xl font-semibold pb-4">Traffic Density Heatmap</h1>
-            </div>
-
-            <TrafficDensityMap filters={initialFilters} />
+            <AnalyticsHeading title="Traffic density" filters={filters} />
+            <p>
+                The darker the spot, the more vessels were last heard there. Zoom in on a harbour to count them cell
+                by cell.
+            </p>
+            <label className="block mt-5">
+                <span className="flex justify-between"><span>Cell size</span><strong>{gridSize.toFixed(1)}°</strong></span>
+                <input
+                    type="range" min={0.1} max={2} step={0.1} value={gridSize} className="range range-sm w-full mt-2"
+                    onChange={(e) => setGridSize(Number(e.target.value))}
+                />
+            </label>
         </>
     );
 };

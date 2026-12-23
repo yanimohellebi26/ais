@@ -67,7 +67,7 @@ const SelectedVesselPanel: React.FC<SelectedVesselPanelProps> = ({
     };
 
     return (
-        <div className="p-5 border border-base-300 rounded-xl bg-base-200 shadow-inner">
+        <div className="border border-black p-4">
             <h3 className="font-bold text-base mb-3 flex items-center gap-2">
                 <Ship className="w-4 h-4 text-primary" />
                 Selected vessel
@@ -105,7 +105,7 @@ const SelectedVesselPanel: React.FC<SelectedVesselPanelProps> = ({
                     className="range range-primary range-sm"
                     onChange={(e) => setRadiusKm(Number(e.target.value))}
                 />
-                <div className="text-xs mt-1 text-gray-500 text-right">
+                <div className="text-xs mt-1 text-right">
                     Current value: <span className="font-semibold">{radiusKm} km</span>
                 </div>
             </div>

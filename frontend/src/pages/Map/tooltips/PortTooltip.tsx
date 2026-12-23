@@ -16,22 +16,21 @@ const PortTooltip: React.FC<Props> = ({ data, x, y }) => {
             y={y}
             title="Port"
             icon={<Anchor className="w-4 h-4" />}
-            headerClassName="bg-secondary text-secondary-content"
         >
             <div className="flex items-center gap-2">
-                <MapPin className="w-3.5 h-3.5 text-secondary mt-0.5 flex-shrink-0" />
+                <MapPin className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
                 <span className="text-base-content/60">Name</span>
                 <span className="font-bold text-sm ml-auto">{data.name}</span>
             </div>
 
             <div className="flex items-center gap-2 pt-1">
-                <Hash className="w-3.5 h-3.5 text-info" />
+                <Hash className="w-3.5 h-3.5" />
                 <span className="text-base-content/60">Code:</span>
                 <span className="font-semibold ml-auto font-mono">{data.code}</span>
             </div>
 
             <div className="flex items-center gap-2">
-                <Flag className="w-3.5 h-3.5 text-accent" />
+                <Flag className="w-3.5 h-3.5" />
                 <span className="text-base-content/60">Country:</span>
                 <span className="font-semibold ml-auto">{data.country}</span>
             </div>

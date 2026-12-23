@@ -10,7 +10,7 @@ Le build normal propose le même parcours : le bouton « Explore as a visitor »
 connexion ouvre une session visiteur (`frontend/src/demo/visitor.ts`). Elle repose sur un drapeau du
 `localStorage` et un jeton local non signé, sans compte partagé ni mot de passe. Tant qu'elle dure, `useApi`
 envoie chaque appel au moteur de démonstration et jamais au backend : rien n'est lu ni écrit dans la base.
-Un bandeau signale le mode visiteur, avec « Create an account » et « Quit » ; une vraie connexion le quitte aussi.
+Le menu de la carte signale le mode visiteur, avec « Create an account » et « Quit » ; une vraie connexion le quitte aussi.
 
 ## Ce qui est inclus
 
@@ -19,7 +19,15 @@ Un bandeau signale le mode visiteur, avec « Create an account » et « Quit » 
   ceux qui ont au moins 30 messages, un message par tranche de 5 minutes, puis chargés par les vrais
   pipelines ETL du projet (`load-vessels`, `load-positions`, `load-trajectories`) : 1 998 navires,
   33 948 positions et 608 trajectoires après filtrage.
-- **Pages** : carte, analyses, liste et fiches des navires, en lecture seule, avec le rôle d'expert maritime.
+- **Relecture** : `frontend/public/demo/replay.json` (2,6 Mo), les 414 322 messages gardés de ces mêmes
+  1 998 navires, réduits à 106 007 points (un navire qui émet sans bouger ne garde que les extrémités de son
+  arrêt). Le navigateur en tire la position de chaque navire à l'heure du curseur (`frontend/src/replay/`). Il
+  interpole entre deux messages séparés de 12 minutes au plus ; au-delà, le navire quitte la carte.
+- **Estimation** : pour un navire en route, position à 10, 20 et 30 minutes à vitesse et cap constants, comparée au
+  message réel le plus proche (± 2 min 30). Ce n'est pas le modèle de `notebooks/`, c'est la référence qu'il doit
+  battre. Erreur médiane sur les 67 908 messages de 967 navires en route : 238 m, 758 m et 1 478 m.
+- **Pages** : carte, analyses, liste et fiches des navires, en lecture seule, avec le rôle d'expert maritime. La
+  saisonnalité et les routes entre ports, vides avec une seule journée, sont masquées.
 - **Absent** : la console ETL et l'administration (elles pilotent les services Python ou modifient des
   comptes), ainsi que les ports, routes portuaires et aires protégées, qui viennent de jeux de données
   externes non inclus. La démo l'indique dans l'interface.
@@ -28,6 +36,8 @@ Un bandeau signale le mode visiteur, avec « Create an account » et « Quit » 
 
 `frontend/src/demo/engine.test.ts` rejoue 47 réponses enregistrées sur la vraie API (backend + PostgreSQL/PostGIS)
 chargée avec le même échantillon, et vérifie que le moteur de la démo renvoie les mêmes résultats.
+`frontend/src/replay/tracks.test.ts` vérifie l'interpolation et les trous de réception, `estimate.test.ts` une route
+droite, un virage et les médianes affichées.
 `frontend/src/demo/visitor.test.tsx` teste le parcours visiteur du build normal : entrée sans compte, données
 servies sans aucun appel au backend, écriture refusée, bandeau, « Quit » et « Create an account ».
 
@@ -60,6 +70,10 @@ DEMO_PASSWORD='un-mot-de-passe-local' python docs/demo/record_api.py demo-out/ap
 # 5. Assemblage du jeu de données de la démo
 python -I docs/demo/build_bundle.py demo-out/api_ref.json demo-out/db_export.json \
   frontend/public/demo/ais-demo.json
+
+# 6. Relecture de la journée (échantillon brut, un message par 5 minutes) et erreurs de l'estimation
+python -I docs/demo/build_replay.py AIS_DEMO.csv frontend/public/demo/ais-demo.json frontend/public/demo/replay.json
+(cd frontend && node --experimental-strip-types scripts/estimate-stats.mjs)
 
 docker compose -f docs/demo/compose.demo.yml down -v
 ```

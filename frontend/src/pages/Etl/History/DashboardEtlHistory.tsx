@@ -1,5 +1,4 @@
 import React, {useEffect, useState} from "react";
-import Breadcrumbs from "../../../components/BaseComponents/Breadcrumbs";
 import AlertApiKey from "../AlertApiKey";
 import {useEtlApi} from "../../../hooks/useEtlApi";
 import {toast} from "react-toastify";
@@ -66,7 +65,6 @@ const DashboardEtlHistory: React.FC = () => {
     return (
         <>
             <div className="mb-4">
-                <Breadcrumbs />
             </div>
             <h1 className="text-2xl font-semibold mr-4">ETL History</h1>
 

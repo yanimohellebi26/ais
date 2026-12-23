@@ -17,41 +17,40 @@ const VesselTooltip: React.FC<Props> = ({ data, x, y }) => {
             y={y}
             title={`Vessel ${data?.vesselName}`}
             icon={<Ship className="w-4 h-4" />}
-            headerClassName="bg-primary text-primary-content"
         >
             <div className="flex items-center gap-2">
-                <Navigation className="w-3.5 h-3.5 text-info" />
+                <Navigation className="w-3.5 h-3.5" />
                 <span className="text-base-content/60">MMSI:</span>
                 <span className="font-semibold ml-auto">{data?.mmsi}</span>
             </div>
 
             <div className="flex items-center gap-2">
-                <Gauge className="w-3.5 h-3.5 text-success" />
+                <Gauge className="w-3.5 h-3.5" />
                 <span className="text-base-content/60">SOG:</span>
                 <span className="font-semibold ml-auto">{data?.sog?.toFixed(1)} kn</span>
             </div>
 
             <div className="flex items-center gap-2">
-                <Compass className="w-3.5 h-3.5 text-warning" />
+                <Compass className="w-3.5 h-3.5" />
                 <span className="text-base-content/60">COG:</span>
                 <span className="font-semibold ml-auto">{data?.cog?.toFixed(1)}°</span>
             </div>
 
             <div className="flex items-center gap-2">
-                <Compass className="w-3.5 h-3.5 text-secondary" />
+                <Compass className="w-3.5 h-3.5" />
                 <span className="text-base-content/60">Heading:</span>
                 <span className="font-semibold ml-auto">{data?.heading}°</span>
             </div>
 
             <div className="flex items-center gap-2">
-                <Activity className="w-3.5 h-3.5 text-error" />
+                <Activity className="w-3.5 h-3.5" />
                 <span className="text-base-content/60">Status:</span>
                 <span className="badge badge-sm badge-outline ml-auto">{data?.status}</span>
             </div>
 
             {data.distanceKm !== undefined && (
                 <div className="flex items-center gap-2 pt-1 border-t border-base-300">
-                    <Navigation className="w-3.5 h-3.5 text-accent" />
+                    <Navigation className="w-3.5 h-3.5" />
                     <span className="text-base-content/60">Distance:</span>
                     <span className="font-semibold ml-auto">{data?.distanceKm?.toFixed(2)} km</span>
                 </div>

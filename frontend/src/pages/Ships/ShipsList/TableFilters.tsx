@@ -112,14 +112,15 @@ const TableFilters: React.FC<Props> = ({ filters, onFiltersChange, onReset }) =>
     const activeFiltersCount = Object.values(localFilters).filter(v => v !== undefined && v !== "").length;
 
     return (
-        <div className="card bg-base-200 mb-4">
-            <div className="card-body p-4">
+        <div className="filters">
+            <div>
                 <div className="flex justify-between items-center">
                     <button
-                        className="btn btn-sm btn-ghost"
+                        className="btn btn-sm"
+                        aria-expanded={isExpanded}
                         onClick={() => setIsExpanded(!isExpanded)}
                     >
-                        {isExpanded ? <ChevronDown /> : <ChevronRight />} Advanced Filters
+                        {isExpanded ? <ChevronDown /> : <ChevronRight />} Filters
                         {activeFiltersCount > 0 && (
                             <span className="badge badge-primary badge-sm ml-2">
                                 {activeFiltersCount}
@@ -128,17 +129,17 @@ const TableFilters: React.FC<Props> = ({ filters, onFiltersChange, onReset }) =>
                     </button>
                     {activeFiltersCount > 0 && (
                         <button className="btn btn-sm btn-outline" onClick={handleReset}>
-                            Reset All
+                            Reset
                         </button>
                     )}
                 </div>
 
                 {isExpanded && (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
+                    <div className="grid grid-cols-2 gap-4 mt-4">
                         {/* Country - Dropdown */}
                         <div className="form-control">
                             <label className="label">
-                                <span className="label-text">Country</span>
+                                <span className="label-text">Flag</span>
                             </label>
                             <select
                                 className="select select-bordered select-sm w-full"
@@ -146,7 +147,7 @@ const TableFilters: React.FC<Props> = ({ filters, onFiltersChange, onReset }) =>
                                 onChange={e => handleCountryChange(e.target.value)}
                                 disabled={loading}
                             >
-                                <option value="">All countries</option>
+                                <option value="">All flags</option>
                                 {groupedCountries.map(country => (
                                     <option key={country.name} value={country.name}>
                                         {country.name} {country.alpha2} ({country.mids.join(', ')})
@@ -175,10 +176,10 @@ const TableFilters: React.FC<Props> = ({ filters, onFiltersChange, onReset }) =>
                             </select>
                         </div>
 
-                        {/* Min Length */}
+                        {/* Min length */}
                         <div className="form-control">
                             <label className="label">
-                                <span className="label-text">Min Length (m)</span>
+                                <span className="label-text">Min length (m)</span>
                             </label>
                             <input
                                 type="number"
@@ -191,10 +192,10 @@ const TableFilters: React.FC<Props> = ({ filters, onFiltersChange, onReset }) =>
                             />
                         </div>
 
-                        {/* Max Length */}
+                        {/* Max length */}
                         <div className="form-control">
                             <label className="label">
-                                <span className="label-text">Max Length (m)</span>
+                                <span className="label-text">Max length (m)</span>
                             </label>
                             <input
                                 type="number"
@@ -207,64 +208,64 @@ const TableFilters: React.FC<Props> = ({ filters, onFiltersChange, onReset }) =>
                             />
                         </div>
 
-                        {/* Min Width */}
+                        {/* Min width */}
                         <div className="form-control">
                             <label className="label">
-                                <span className="label-text">Min Width (m)</span>
+                                <span className="label-text">Min width (m)</span>
                             </label>
                             <input
                                 type="number"
                                 step="0.1"
                                 min="0"
-                                placeholder="Min Width"
+                                placeholder="Min width"
                                 className="input input-bordered input-sm w-full"
                                 value={localFilters.minWidth || ""}
                                 onChange={e => handleChange("minWidth", e.target.value ? parseFloat(e.target.value) : undefined)}
                             />
                         </div>
 
-                        {/* Max Width */}
+                        {/* Max width */}
                         <div className="form-control">
                             <label className="label">
-                                <span className="label-text">Max Width (m)</span>
+                                <span className="label-text">Max width (m)</span>
                             </label>
                             <input
                                 type="number"
                                 step="0.1"
                                 min="0"
-                                placeholder="Max Width"
+                                placeholder="Max width"
                                 className="input input-bordered input-sm w-full"
                                 value={localFilters.maxWidth || ""}
                                 onChange={e => handleChange("maxWidth", e.target.value ? parseFloat(e.target.value) : undefined)}
                             />
                         </div>
 
-                        {/* Min Draft */}
+                        {/* Min draught */}
                         <div className="form-control">
                             <label className="label">
-                                <span className="label-text">Min Draft (m)</span>
+                                <span className="label-text">Min draught (m)</span>
                             </label>
                             <input
                                 type="number"
                                 step="0.1"
                                 min="0"
-                                placeholder="Min draft"
+                                placeholder="Min draught"
                                 className="input input-bordered input-sm w-full"
                                 value={localFilters.minDraft || ""}
                                 onChange={e => handleChange("minDraft", e.target.value ? parseFloat(e.target.value) : undefined)}
                             />
                         </div>
 
-                        {/* Max Draft */}
+                        {/* Max draught */}
                         <div className="form-control">
                             <label className="label">
-                                <span className="label-text">Max Draft (m)</span>
+                                <span className="label-text">Max draught (m)</span>
                             </label>
                             <input
                                 type="number"
                                 step="0.1"
                                 min="0"
-                                placeholder="Max draft"
+                                placeholder="Max draught"
                                 className="input input-bordered input-sm w-full"
                                 value={localFilters.maxDraft || ""}
                                 onChange={e => handleChange("maxDraft", e.target.value ? parseFloat(e.target.value) : undefined)}

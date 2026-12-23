@@ -40,10 +40,10 @@ const DatePicker: React.FC<DatePickerProps> = ({
     const footer = <p className="text-sm text-base-content/70 mt-2">{footerText}</p>;
 
     return (
-        <div className={`bg-white rounded-2xl inline-block ${className}`}>
+        <div className={`chart-dates bg-white inline-block ${className}`}>
             {mode === "range" ? (
                 <DayPicker
-                    className="scale-90 [&_*]:text-sm [&_table]:text-sm [&_table]:leading-tight"
+                    className="[&_*]:text-sm [&_table]:text-sm [&_table]:leading-tight"
                     mode="range"
                     selected={selected as DateRange | undefined}
                     onSelect={handleSelect as (range: DateRange | undefined) => void}
@@ -51,7 +51,7 @@ const DatePicker: React.FC<DatePickerProps> = ({
                 />
             ) : (
                 <DayPicker
-                    className="scale-90 [&_*]:text-sm [&_table]:text-sm [&_table]:leading-tight"
+                    className="[&_*]:text-sm [&_table]:text-sm [&_table]:leading-tight"
                     mode="single"
                     selected={selected as Date | undefined}
                     onSelect={handleSelect as (date: Date | undefined) => void}

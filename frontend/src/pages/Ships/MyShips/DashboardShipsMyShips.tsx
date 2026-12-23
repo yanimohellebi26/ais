@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from "react";
-import Breadcrumbs from "../../../components/BaseComponents/Breadcrumbs";
 import { useApi } from "../../../hooks/useApi";
 import { toast } from "react-toastify";
 import { useCurrentUser } from "../../../hooks/useCurrentUser";
@@ -45,7 +44,6 @@ const DashboardShipsMyShips: React.FC = () => {
 
     return (
         <>
-            <Breadcrumbs/>
             <div className="flex justify-between mb-6">
                 <h1 className="text-2xl font-semibold mr-4"> My Ships </h1>
 

@@ -26,7 +26,6 @@ type AuthContextType = {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
-    const [user, setUser] = useState<User>({ token: null, role: null });
     const logoutTimerRef = useRef<number | null>(null);
 
 
@@ -71,6 +70,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             return null;
         }
     };
+
+    /** Read the stored session before the first render, so that a reload keeps the current page */
+    const [user, setUser] = useState<User>(() => {
+        const token = localStorage.getItem("token");
+        const role = token && extractRoleFromToken(token);
+        return role ? { token, role, id: extractIdFromToken(token) } : { token: null, role: null };
+    });
 
     /** Auto logout when token expired */
     const scheduleLogout = (token: string) => {
@@ -132,10 +138,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     useEffect(() => {
         const token = localStorage.getItem("token");
         if (token) {
-            const role = extractRoleFromToken(token);
-            if (role) {
-                const id = extractIdFromToken(token);
-                setUser({ token, role ,id });
+            if (extractRoleFromToken(token)) {
                 scheduleLogout(token);
             } else {
                 logout();

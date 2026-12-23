@@ -9,9 +9,8 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { useApi } from "../../hooks/useApi";
 import { toast } from 'react-toastify';
-import { ArrowLeft, Ship } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { useLastVisitedRoute } from "../../hooks/useLastVisitedRoute";
-import { IS_DEMO } from "../../demo/demoApi";
 import { clearVisitorMode, enterVisitorMode } from "../../demo/visitor";
 
 type LoginForm = {
@@ -50,38 +49,11 @@ const Login = () => {
     const exploreAsVisitor = async () => {
         try {
             await enterVisitorMode(login);
-            navigate('/dashboard', { replace: true });
+            navigate('/dashboard/map', { replace: true });
         } catch {
             toast.error("Demo data could not be loaded");
         }
     };
-
-    if (IS_DEMO) {
-        return (
-            <div className="min-h-screen bg-base-100 py-10 flex flex-col items-center">
-                <div className="flex justify-center w-full max-w-md mb-4 text-center ">
-                    <Button onClick={() => navigate("/")} className="flex gap-2 items-center btn btn-ghost ">
-                        <ArrowLeft />
-                        Back to Home
-                    </Button>
-                </div>
-                <div className="w-full max-w-md flex justify-center gap-4 items-start pb-5">
-                    <Ship className="text-primary w-8 h-8"/>
-                    <TitleH1 className="text-base-content">SeaSight</TitleH1>
-                </div>
-                <FormWrapper>
-                    <TitleH2 className="mb-2 text-center font-bold">Offline demo</TitleH2>
-                    <P className="mb-4 text-center">
-                        No account needed. You will browse the app as a maritime expert, on real NOAA AIS data
-                        (2,000 vessels, January 4, 2023), read-only.
-                    </P>
-                    <Button onClick={exploreAsVisitor} className="w-full px-4 py-2 rounded-md btn btn-primary">
-                        Explore as a visitor
-                    </Button>
-                </FormWrapper>
-            </div>
-        );
-    }
 
     const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -129,8 +101,7 @@ const Login = () => {
                 </Button>
             </div>
             <div className="w-full max-w-md flex justify-center gap-4 items-start pb-5">
-                <Ship className="text-primary w-8 h-8"/>
-                <TitleH1 className="text-base-content">SeaSight</TitleH1>
+                <TitleH1 className="text-base-content">Sea Sight</TitleH1>
             </div>
 
             <FormWrapper>

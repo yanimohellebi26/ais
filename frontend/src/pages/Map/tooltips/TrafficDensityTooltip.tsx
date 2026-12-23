@@ -60,7 +60,7 @@ const TrafficDensityTooltip: React.FC<Props> = ({ data, x, y }) => {
                     <div className="divider my-1" />
 
                     <div className="flex items-center gap-2">
-                        <MapPin className="w-3.5 h-3.5 text-error" />
+                        <MapPin className="w-3.5 h-3.5" />
                         <span>Lat:</span>
                         <span className="ml-auto font-mono">
                             {data.lat.toFixed(1)}
@@ -68,7 +68,7 @@ const TrafficDensityTooltip: React.FC<Props> = ({ data, x, y }) => {
                     </div>
 
                     <div className="flex items-center gap-2">
-                        <MapPin className="w-3.5 h-3.5 text-info" />
+                        <MapPin className="w-3.5 h-3.5" />
                         <span>Lon:</span>
                         <span className="ml-auto font-mono">
                             {data.lon.toFixed(1)}

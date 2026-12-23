@@ -1,85 +1,46 @@
-import React, {useState} from "react";
-import Breadcrumbs from "../../../components/BaseComponents/Breadcrumbs";
-import {AnalyticsFilters} from "./interfaces";
-import TableFilters from "./TableFilters";
-import BaseModule from "../../../components/BaseComponents/BaseModule";
-import { useNavigate, useLocation } from "react-router-dom";
-import TrafficDensityWidget from "../../Map/components/TrafficDensityWidget";
+import React, { useState } from "react";
+import { ArrowRight } from "lucide-react";
+import { Link, useLocation } from "react-router-dom";
+import { useIsVisitor } from "../../../demo/useIsVisitor";
 import CountryPresenceWidget from "../../Map/components/CountryPresenceWidget";
-import VesselTypeStatisticsWidget from "./VesselTypeStatisticsWidget";
+import { AnalyticsFilters } from "./interfaces";
+import TrafficByHour from "../../../replay/TrafficByHour";
 import SeasonalityWidget from "./SeasonalityWidget";
-import PortRoutesBarWidget from "../../Map/components/PortRoutesWidget";
+import TableFilters from "./TableFilters";
+import VesselTypeStatisticsWidget from "./VesselTypeStatisticsWidget";
 
 const AnalyticsAllModules: React.FC = () => {
-
-    const navigate = useNavigate();
     const location = useLocation();
+    const visitor = useIsVisitor();
+    const [filters, setFilters] = useState<AnalyticsFilters>((location.state as any)?.filters || {});
 
-    const initialFilters = (location.state as any)?.filters || {};
-    const [filters, setFilters] = useState<AnalyticsFilters>(initialFilters)
+    const section = (title: string, to: string, children: React.ReactNode) => (
+        <section className="analysis">
+            <h2>
+                <Link to={to} state={{ filters }}>{title} <ArrowRight size={16} aria-hidden="true" /></Link>
+            </h2>
+            {children}
+        </section>
+    );
 
     return (
         <>
-            <Breadcrumbs/>
-            <div className="flex justify-between mb-6">
-                <h1 className="text-2xl font-semibold mr-4">Analytics</h1>
-            </div>
-
+            <h1>Analytics</h1>
+            {visitor && <p>One day of traffic: January 4, 2023, 1,998 vessels.</p>}
             <TableFilters
                 filters={filters}
-                onFiltersChange={(newFilters) => setFilters(newFilters)}
+                visitor={visitor}
+                onFiltersChange={setFilters}
                 onReset={() => setFilters({})}
             />
-
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-                <BaseModule
-                    title="Traffic Density"
-                    onClick={() => navigate("traffic-density", { state: { filters } })}
-                >
-                    <TrafficDensityWidget filters={filters} />
-
-                    <p className="text-sm text-gray-500">
-                        Visualize vessel density with a heatmap
-                    </p>
-                </BaseModule>
-                <BaseModule
-                    title="Country Presence"
-                    onClick={() => navigate("country-presence", { state: { filters } })}
-                >
-                    <CountryPresenceWidget filters={filters} />
-                    <p className="text-sm text-gray-500">
-                        Top countries by number of vessels detected
-                    </p>
-                </BaseModule>
-                <BaseModule
-                    title={"Vessel Type Statistics"}
-                    onClick={() => navigate("vessel-type-statistics", { state: { filters } })}
-                >
-                    <VesselTypeStatisticsWidget filters={filters} />
-                    <p className="text-sm text-gray-500">
-                        Compare vessel types across key metrics
-                    </p>
-                </BaseModule>
-                <BaseModule
-                    title={"Seasonality"}
-                    onClick={() => navigate("seasonality", { state: { filters } })}
-                >
-                    <SeasonalityWidget filters={filters} />
-                    <p className="text-sm text-gray-500">
-                        Analyze vessel traffic evolution over time
-                    </p>
-                </BaseModule>
-                <BaseModule
-                    title={"Port Routes"}
-                    onClick={() => navigate("port-routes", { state: { filters } })}
-                >
-                    <PortRoutesBarWidget filters={filters} />
-                    <p className="text-sm text-gray-500">
-                        Analyze corridors and routes between ports
-                    </p>
-                </BaseModule>
-            </div>
-
+            {section("Traffic density", "traffic-density", <p>Where vessels gather, drawn on the chart.</p>)}
+            {section("Vessels by flag", "country-presence", <CountryPresenceWidget filters={filters} />)}
+            {section("Distance sailed by vessel type", "vessel-type-statistics", <VesselTypeStatisticsWidget filters={filters} />)}
+            {/* La journée du visiteur est coupée à minuit : la saisonnalité n'y dirait rien. */}
+            {visitor
+                ? <section className="analysis"><h2>Ships under way, hour by hour</h2><TrafficByHour /></section>
+                : section("Seasonality", "seasonality", <SeasonalityWidget filters={filters} />)}
+            {!visitor && section("Routes between ports", "port-routes", <p>Corridors between ports, drawn on the chart.</p>)}
         </>
     );
 };

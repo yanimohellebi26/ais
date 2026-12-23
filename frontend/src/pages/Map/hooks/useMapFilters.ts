@@ -1,10 +1,9 @@
-import { useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { DateRange } from "react-day-picker";
 
+/** Filtres de la carte connectée. L'objet rendu est stable tant qu'aucun filtre ne change. */
 export const useMapFilters = () => {
-    const [styleIndex, setStyleIndex] = useState(0);
     const [limit, setLimit] = useState(500);
-    const [isFullscreen, setIsFullscreen] = useState(false);
     const [selectedRange, setSelectedRange] = useState<DateRange | undefined>();
     const [showPorts, setShowPorts] = useState(true);
     const [showPA, setShowPA] = useState(false);
@@ -13,47 +12,29 @@ export const useMapFilters = () => {
     const [targetDate, setTargetDate] = useState<string | undefined>();
     const [targetRadiusKm, setTargetRadiusKm] = useState<number | undefined>();
 
-    const handleVesselClick = (vesselId: number, positionId: number, targetDate: string) => {
+    const handleVesselClick = useCallback((vesselId: number, positionId: number, date: string) => {
         setSelectedVesselId(vesselId);
         setSelectedPositionId(positionId);
-        setTargetDate(targetDate);
+        setTargetDate(date);
         setTargetRadiusKm(50);
-    };
+    }, []);
 
-    const handleUpdateFilters = (date?: string, radiusKm?: number) => {
+    const handleUpdateFilters = useCallback((date?: string, radiusKm?: number) => {
         setTargetDate(date);
         setTargetRadiusKm(radiusKm);
-    };
+    }, []);
 
-    const handleReset = () => {
+    const handleReset = useCallback(() => {
         setSelectedVesselId(null);
         setSelectedPositionId(null);
         setTargetDate(undefined);
         setTargetRadiusKm(undefined);
-    };
+    }, []);
 
-    return {
-        // States
-        styleIndex,
-        limit,
-        isFullscreen,
-        selectedRange,
-        showPorts,
-        showPA,
-        selectedVesselId,
-        selectedPositionId,
-        targetDate,
-        targetRadiusKm,
-        // Setters
-        setStyleIndex,
-        setLimit,
-        setIsFullscreen,
-        setSelectedRange,
-        setShowPorts,
-        setShowPA,
-        // Handlers
-        handleVesselClick,
-        handleUpdateFilters,
-        handleReset
-    };
+    return useMemo(() => ({
+        limit, selectedRange, showPorts, showPA, selectedVesselId, selectedPositionId, targetDate, targetRadiusKm,
+        setLimit, setSelectedRange, setShowPorts, setShowPA,
+        handleVesselClick, handleUpdateFilters, handleReset,
+    }), [limit, selectedRange, showPorts, showPA, selectedVesselId, selectedPositionId, targetDate, targetRadiusKm,
+        handleVesselClick, handleUpdateFilters, handleReset]);
 };

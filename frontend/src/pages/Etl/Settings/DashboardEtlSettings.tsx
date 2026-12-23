@@ -1,5 +1,4 @@
 import React, {useEffect, useState} from "react";
-import Breadcrumbs from "../../../components/BaseComponents/Breadcrumbs";
 import ApiKeyForm from "./ApiKeyForm";
 import AlertApiKey from "../AlertApiKey";
 import {useEtlApi} from "../../../hooks/useEtlApi";
@@ -26,7 +25,6 @@ const DashboardEtlSettings: React.FC = () => {
     return (
         <>
             <div className="flex item-center justify-between mb-4">
-                <Breadcrumbs/>
             </div>
             <h1 className="text-2xl font-semibold mr-4">ETL Settings</h1>
 

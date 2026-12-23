@@ -1,7 +1,4 @@
 import { DateRange } from "react-day-picker";
-import { MAP_STYLES } from "../constants/mapStyles";
-
-export type MapStyleType = typeof MAP_STYLES[keyof typeof MAP_STYLES];
 
 export interface PortGeoJson {
     portId: number;

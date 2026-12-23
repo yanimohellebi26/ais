@@ -19,6 +19,7 @@ type Modules = {
     AuthProvider: typeof import("../context/AuthContext").AuthProvider;
     Login: typeof import("../pages/Authentication/Login").default;
     DemoBanner: typeof import("./DemoBanner").DemoBanner;
+    VisitorExit: typeof import("./DemoBanner").VisitorExit;
     ProtectedRoute: typeof import("../components/ProtectedRoute").ProtectedRoute;
     useApi: typeof import("../hooks/useApi").useApi;
 };
@@ -31,6 +32,7 @@ beforeAll(async () => {
         AuthProvider: (await import("../context/AuthContext")).AuthProvider,
         Login: (await import("../pages/Authentication/Login")).default,
         DemoBanner: (await import("./DemoBanner")).DemoBanner,
+        VisitorExit: (await import("./DemoBanner")).VisitorExit,
         ProtectedRoute: (await import("../components/ProtectedRoute")).ProtectedRoute,
         useApi: (await import("../hooks/useApi")).useApi,
     };
@@ -73,16 +75,17 @@ function DashboardProbe() {
 }
 
 function renderApp(path: string) {
-    const { AuthProvider, Login, DemoBanner, ProtectedRoute } = m;
+    const { AuthProvider, Login, DemoBanner, VisitorExit, ProtectedRoute } = m;
     return render(
         <AuthProvider>
             <MemoryRouter initialEntries={[path]}>
+                <VisitorExit />
                 <DemoBanner />
                 <Routes>
                     <Route path="/" element={<p>home page</p>} />
                     <Route path="/login" element={<Login />} />
                     <Route path="/register" element={<p>register page</p>} />
-                    <Route path="/dashboard" element={<ProtectedRoute><DashboardProbe /></ProtectedRoute>} />
+                    <Route path="/dashboard/map" element={<ProtectedRoute><DashboardProbe /></ProtectedRoute>} />
                 </Routes>
             </MemoryRouter>
         </AuthProvider>,
