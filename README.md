@@ -195,4 +195,4 @@ Le pipeline ETL, la carte et les modules d'analyse sont pour l'essentiel le trav
 
 Les données AIS ne sont pas incluses, hormis de petits échantillons : ce sont les données ouvertes publiées par la NOAA (MarineCadastre.gov), téléchargées par l'ETL.
 
-Le code est celui d'une équipe de neuf contributeurs ; aucune licence n'est encore attachée au dépôt, en attendant l'accord de tous les coauteurs.
+Le code, écrit par une équipe de neuf contributeurs, est publié sous licence [MIT](LICENSE) avec l'accord des coauteurs.
