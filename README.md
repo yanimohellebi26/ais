@@ -33,7 +33,7 @@ Chaque navire équipé d'un transpondeur AIS diffuse sa position, sa vitesse et 
 
 ### Captures
 
-![Estimation à 10, 20 et 30 minutes d'un remorqueur dans le port de New York, et sa route réelle](docs/images/vessel_estimate.png)
+![Estimation à 10, 20 et 30 minutes d'un cargo qui entre dans la baie de Brunswick (Géorgie), et sa route réelle](docs/images/vessel_estimate.png)
 
 | Analyses | Liste des navires |
 |---|---|

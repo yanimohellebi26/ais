@@ -17,7 +17,8 @@ export const FONT_LAND = ["Cabin Variable"];
 export const FONT_WATER = ["Cabin Chart Italic"];
 
 export const TILES_SOURCE = "tiles";
-const TILES_FROM = 8;
+/** Zoom à partir duquel les tuiles remplacent les couches embarquées. */
+export const TILES_FROM = 8;
 
 const base = import.meta.env.BASE_URL;
 const local = (name: string) => ({ type: "geojson" as const, data: `${base}chart/${name}.json` });
