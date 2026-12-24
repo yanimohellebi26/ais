@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/yanimohellebi26/ais/actions/workflows/ci.yml/badge.svg)](https://github.com/yanimohellebi26/ais/actions/workflows/ci.yml)
 
+> **In English.** A platform for ship traffic data, built by a team of nine: a Python ETL for NOAA's AIS messages, a PostgreSQL/PostGIS database, a Spring Boot API and a React map. My part covers the front-end setup, the accounts and a model that predicts a ship's route. One hour ahead, it is 4.2 km off on average, against 5.3 km when speed and course are held constant. That comes from one seed and one test day in January, in US waters. [Replay a day of traffic](https://sea-sight-delta.vercel.app).
+
 **Démo en ligne : <https://sea-sight-delta.vercel.app>** — sans compte ni installation (bouton « Explore as a visitor »). La carte y rejoue la journée du 4 janvier 2023 à partir des messages de 1 998 navires réels (NOAA). Tout est calculé dans le navigateur, en lecture seule. La console ETL, l'administration, les ports et les aires protégées demandent la stack complète. Le même mode visiteur existe dans la stack complète, à côté de la connexion, sans rien lire ni écrire dans la base. Détails : [`docs/demo/`](docs/demo/README.md).
 
 ![Carte marine des côtes américaines : 1 589 navires à 14 h 15 UTC](docs/images/dashboard_map.png)
