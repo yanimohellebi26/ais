@@ -6,6 +6,7 @@ import { SHIP_ICON } from "../chart/shipIcon";
 import { loadDemoDataset } from "../demo/demoApi";
 import { typeLabel } from "../demo/vesselLabels";
 import { HORIZONS, estimatesAt, originAt } from "./estimate";
+import { loadModel, windowAt, windowErrors, type ModelBundle } from "./model";
 import { player } from "./player";
 import { lastMessageIndex, pathBetween, shipAt, shipsAt, type Replay, type ShipState } from "./tracks";
 
@@ -37,6 +38,14 @@ const ReplayLayer: React.FC<Props> = ({ replay, selectedId = null, onSelect }) =
     const selected = useRef(selectedId);
     const select = useRef(onSelect);
     const redraw = useRef<() => void>(() => {});
+    const model = useRef<ModelBundle | null>(null);
+
+    useEffect(() => {
+        loadModel().then((b) => {
+            model.current = b;
+            redraw.current();
+        }).catch(() => undefined);
+    }, []);
 
     useEffect(() => {
         select.current = onSelect;
@@ -82,6 +91,10 @@ const ReplayLayer: React.FC<Props> = ({ replay, selectedId = null, onSelect }) =
         map.addLayer({
             id: "chosen-estimate", type: "line", source: "chosen-lines", filter: ["==", ["get", "kind"], "estimate"],
             paint: { "line-color": MAGENTA, "line-width": 2, "line-dasharray": [3, 2] },
+        });
+        map.addLayer({
+            id: "chosen-model", type: "line", source: "chosen-lines", filter: ["==", ["get", "kind"], "model"],
+            layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": MAGENTA, "line-width": 3 },
         });
         map.addLayer({
             id: "chosen-error", type: "line", source: "chosen-lines", filter: ["==", ["get", "kind"], "error"],
@@ -142,7 +155,21 @@ const ReplayLayer: React.FC<Props> = ({ replay, selectedId = null, onSelect }) =
                 const ship = ships.find((s) => s.vesselId === id);
                 pathBetween(track, 0, t).forEach((l) => lines.push(line(l, { kind: "track" })));
                 const origin = originAt(track, t);
-                if (typeof origin !== "string") {
+                const w = windowAt(model.current, id, t);
+                if (w) {
+                    const start = w.observed[w.observed.length - 1];
+                    const horizons = model.current!.test.horizons;
+                    lines.push(line([start, ...w.actual.filter((p) => p !== null)], { kind: "actual" }));
+                    lines.push(line([start, ...w.constant], { kind: "estimate" }));
+                    lines.push(line([start, ...w.model], { kind: "model" }));
+                    for (const h of windowErrors(w, "model", horizons)) {
+                        if (h.actual) {
+                            lines.push(line([h.predicted, h.actual.position], { kind: "error" }));
+                            points.push(point(h.actual.position, { kind: "actual" }));
+                        }
+                        points.push(point(h.predicted, { kind: "estimate", label: `+${h.minutes} min`, minutes: h.minutes }));
+                    }
+                } else if (typeof origin !== "string") {
                     const last = HORIZONS[HORIZONS.length - 1] * 60;
                     pathBetween(track, origin.t, origin.t + last).forEach((l) => lines.push(line(l, { kind: "actual" })));
                     for (const e of estimatesAt(track, origin)) {
@@ -229,7 +256,7 @@ const ReplayLayer: React.FC<Props> = ({ replay, selectedId = null, onSelect }) =
             map.off("mouseout", out);
             // La carte a pu être démontée avant cette couche.
             if (!map.style) return;
-            for (const l of ["wakes", "ships-still", "ships-moving", "chosen-actual", "chosen-track", "chosen-estimate",
+            for (const l of ["wakes", "ships-still", "ships-moving", "chosen-actual", "chosen-track", "chosen-estimate", "chosen-model",
                 "chosen-error", "chosen-ticks", "chosen-ring", "chosen-ship", "chosen-labels"]) {
                 if (map.getLayer(l)) map.removeLayer(l);
             }
@@ -256,7 +283,10 @@ const ReplayLayer: React.FC<Props> = ({ replay, selectedId = null, onSelect }) =
             const i = Math.max(0, lastMessageIndex(track, player.t));
             const origin = originAt(track, player.t);
             const pts: [number, number][] = [[track.lon[i], track.lat[i]]];
-            if (typeof origin !== "string") {
+            const w = windowAt(model.current, track.vesselId, player.t);
+            if (w) {
+                pts.push(...w.model, ...w.constant, ...w.actual.filter((p) => p !== null));
+            } else if (typeof origin !== "string") {
                 for (const h of estimatesAt(track, origin)[0].horizons) {
                     pts.push(h.predicted);
                     if (h.actual) pts.push(h.actual.position);

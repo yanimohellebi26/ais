@@ -399,7 +399,7 @@ scaler_sog = StandardScaler()  # fitter sur sog, delta_sog séparément
 | Point de contrôle | meilleur ADE de validation à 60 minutes |
 | Références | navire immobile, vitesse constante sur 5 minutes, SOG et cap du dernier message |
 
-Il n'a tourné que sur un petit échantillon, pour vérifier le code. L'entraînement complet reste à faire.
+L'entraînement complet a tourné le 22 décembre 2026 : résultats dans le README et dans `results/v2_report.json`.
 
 ---
 

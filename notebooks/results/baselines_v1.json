@@ -1,0 +1,62 @@
+{
+  "generated": "2026-12-22T20:57:54+00:00",
+  "source": "v1",
+  "caveat": "Positions corrigées et trous interpolés par le prétraitement v1.",
+  "files": [
+    "ais_data.csv"
+  ],
+  "limit_vessels": null,
+  "positions_read": 22250708,
+  "positions_kept": 13152867,
+  "vessels": 18524,
+  "trajectories": 53986,
+  "test_trajectories": 8098,
+  "test_windows": 1523647,
+  "input_minutes": 20,
+  "output_minutes": 10,
+  "constant_velocity_lookback_minutes": 5,
+  "test": {
+    "model_v1": {
+      "ADE_m": 4419.6,
+      "FDE_m": 4773.7,
+      "ADE_median_m": 3203.6
+    },
+    "still": {
+      "ADE_m": 1167.4,
+      "FDE_m": 2093.1,
+      "ADE_median_m": 1016.6
+    },
+    "constant_velocity": {
+      "ADE_m": 434.3,
+      "FDE_m": 822.6,
+      "ADE_median_m": 208.2
+    }
+  },
+  "test_windows_with_future_point_in_input": 377192,
+  "test_without_future_point_in_input": {
+    "model_v1": {
+      "ADE_m": 4522.5,
+      "FDE_m": 4875.3,
+      "ADE_median_m": 3307.3
+    },
+    "still": {
+      "ADE_m": 1233.0,
+      "FDE_m": 2202.5,
+      "ADE_median_m": 1082.2
+    },
+    "constant_velocity": {
+      "ADE_m": 456.0,
+      "FDE_m": 854.7,
+      "ADE_median_m": 237.4
+    }
+  },
+  "v1_log": {
+    "ADE_m": 4419.65,
+    "FDE_m": 4773.69,
+    "trajectories": 53986,
+    "test_windows": 1523647
+  },
+  "matches_v1_log": true,
+  "model_beats_still": false,
+  "model_beats_constant_velocity": false
+}
