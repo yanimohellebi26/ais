@@ -29,7 +29,7 @@ Chaque navire équipé d'un transpondeur AIS diffuse sa position, sa vitesse et 
 - **Pilotage de l'ETL depuis l'interface** : lancement de pipelines, téléversement de fichiers, historique des tâches, journaux en direct (WebSocket), gestion des clés d'API.
 - **Comptes et rôles** : inscription, authentification JWT, cinq rôles (`ADMIN`, `OWNER`, `CAPTAIN`, `MARITIME_EXPERT`, `FINANCIAL_ANALYST`).
 - **Supervision** : métriques Spring Boot, PostgreSQL et conteneurs collectées par Prometheus, affichées dans Grafana.
-- **Prédiction de trajectoire** (travail de recherche dans `notebooks/`, pas encore intégré à l'application) : modèle hybride LSTM + Transformer entraîné sur GPU (voir plus bas).
+- **Prédiction de trajectoire** (travail de recherche dans `notebooks/`) : modèle entraîné sur GPU, comparé à la vitesse constante ; la démo montre ses prédictions calculées d'avance sur 50 navires (voir plus bas).
 
 ### Captures
 
@@ -103,11 +103,46 @@ Trois défauts du script limitent aussi la portée de ces chiffres (l'effet des 
 
 - **projection inadaptée** : [`train_eco.py`, ligne 79](notebooks/train_eco.py#L79), calcule les distances en UTM zone 31 (Europe de l'Ouest) alors que les données sont américaines : sur un échantillon de la NOAA, les distances y sont 1,9 fois trop grandes en médiane. La vitesse recalculée, donc l'erreur de vitesse ci-dessus, et les corrections de position en sont faussées ;
 - **découpage par trajectoire** : un même navire peut se trouver dans l'entraînement et dans le test ;
-- **aucune référence** : l'ADE n'est pas encore comparé à celui d'un navire immobile ou à vitesse constante. [`evaluate_baselines.py`](notebooks/evaluate_baselines.py) fait cette comparaison sur les mêmes fenêtres ; son exécution sur le jeu de test complet reste à faire.
+- **aucune référence** : l'ADE n'était comparé à rien. [`evaluate_baselines.py`](notebooks/evaluate_baselines.py) l'a fait ensuite, sur les mêmes 1 523 647 fenêtres de test (il y retrouve l'ADE et le FDE de `train.log`) :
 
-[`train_eco_v2.py`](notebooks/train_eco_v2.py) corrige ces défauts et mesure le modèle à côté des références, à 10, 30 et 60 minutes et par type de navire. Il est écrit et testé, pas encore entraîné. Le diagnostic et le plan de la version suivante sont dans [`notebooks/ANALYSE_ET_PLAN_V2.md`](notebooks/ANALYSE_ET_PLAN_V2.md) : normalisation des coordonnées trop large, variable `dt` constante après rééchantillonnage, 57 % des positions issues de remorqueurs et de plaisanciers aux trajectoires erratiques, absence d'encodage positionnel.
+| Sur le jeu de test v1, à 10 minutes | ADE | FDE |
+|---|---|---|
+| Modèle v1 | 4 420 m | 4 774 m |
+| Navire immobile | 1 167 m | 2 093 m |
+| Vitesse constante | 434 m | 823 m |
 
-Les poids (≈ 190 Mo) ne sont pas versionnés ; voir [`notebooks/README.md`](notebooks/README.md). La figure se régénère avec `python docs/scripts/plot_training_curves.py`.
+**Le modèle v1 fait moins bien qu'un navire supposé immobile.** Il n'est donc pas utilisable.
+
+### Version 2
+
+[`train_eco_v2.py`](notebooks/train_eco_v2.py) corrige ces défauts : distances locales, positions relatives au dernier point reçu, écart à la vitesse constante comme cible, découpage par navire, et le dernier jour (6 janvier 2024) réservé au test sur des navires absents de l'entraînement. Le modèle a 3 265 144 paramètres ; le point de contrôle est choisi sur l'ADE de validation (époque 39). Sur 37 084 fenêtres de 626 navires, ADE / FDE :
+
+| Méthode | 10 min | 30 min | 60 min |
+|---|---|---|---|
+| **Modèle v2** | 180 / 359 m | 775 / 1 734 m | 1 901 / 4 245 m |
+| Dernière vitesse et dernier cap reçus | 203 / 407 m | 896 / 2 042 m | 2 286 / 5 258 m |
+| Vitesse constante (5 dernières minutes) | 269 / 498 m | 994 / 2 162 m | 2 395 / 5 373 m |
+| Navire immobile | 1 460 / 2 407 m | 3 749 / 6 863 m | 6 949 / 12 954 m |
+
+Le modèle bat les trois références aux trois horizons. L'écart avec la plus forte, la dernière vitesse reçue, reste modeste : 12 % de FDE en moins à 10 minutes, 19 % à 60 minutes. Par type de navire, FDE à 60 minutes :
+
+| Type | Fenêtres | Modèle v2 | Dernière vitesse et dernier cap |
+|---|---|---|---|
+| Cargo | 8 885 | 4 209 m | 4 584 m |
+| Tanker | 2 463 | 3 614 m | 3 845 m |
+| Passenger | 2 477 | 7 778 m | 11 948 m |
+| Fishing | 2 276 | 3 770 m | 4 300 m |
+| Tug/Tow | 16 272 | 3 602 m | 4 583 m |
+| Pleasure/Sailing | 1 677 | 4 023 m | 4 735 m |
+| Other | 3 034 | 5 907 m | 7 542 m |
+
+Limites : une seule graine, un seul jour de test, six jours de janvier dans les eaux américaines. Rapport complet : [`notebooks/results/v2_report.json`](notebooks/results/v2_report.json).
+
+**Dans la démo**, la fiche d'un navire superpose la route prédite par le modèle, celle à vitesse constante et la route réelle, avec les erreurs en mètres. Ces prédictions sont **calculées d'avance** pour 50 navires absents de l'entraînement, une fenêtre chacun, tirée au hasard et non choisie sur le résultat ([`export_predictions.py`](notebooks/export_predictions.py), puis `python docs/demo/build_predictions.py`).
+
+Le diagnostic de la v1 est dans [`notebooks/ANALYSE_ET_PLAN_V2.md`](notebooks/ANALYSE_ET_PLAN_V2.md).
+
+Les poids des deux versions ne sont pas versionnés (releases [`model-v1`](https://github.com/yanimohellebi26/ais/releases/tag/model-v1) et [`model-v2`](https://github.com/yanimohellebi26/ais/releases/tag/model-v2)) ; voir [`notebooks/README.md`](notebooks/README.md). La figure se régénère avec `python docs/scripts/plot_training_curves.py`.
 
 ## Lancer le projet
 

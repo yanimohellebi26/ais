@@ -187,6 +187,9 @@ h2 { font-size: 1.1875rem; line-height: 1.25; font-weight: 600; }
 .key-depth { font-size: 13px; text-align: center; }
 .key-estimate, .key-actual { width: 26px; border-top: 2px solid var(--ink); }
 .key-estimate { border-top: 2px dashed var(--magenta); }
+.key-model { width: 26px; border-top: 3px solid var(--magenta); }
+.estimate + .estimate { margin-top: 22px; }
+.estimate-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* ---------- Échelle des heures ---------- */
 .time { flex: none; display: flex; flex-direction: column-reverse; padding: 0 var(--frame) 8px; background: #fff; position: relative; z-index: 7; }

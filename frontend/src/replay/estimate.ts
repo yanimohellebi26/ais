@@ -1,7 +1,6 @@
 /**
  * Estimation à vitesse et cap constants, comparée aux messages réellement reçus ensuite. C'est la
- * référence à battre, pas le modèle LSTM-Transformer de notebooks/ : quand ses prédictions seront
- * disponibles (P3), elles s'ajouteront comme une deuxième entrée de `estimatesAt`.
+ * référence à battre ; les prédictions du modèle entraîné, calculées d'avance, sont dans model.ts.
  */
 import { UNDER_WAY_KNOTS, lastMessageIndex, linked, shipAt, type Track } from "./tracks.ts";
 

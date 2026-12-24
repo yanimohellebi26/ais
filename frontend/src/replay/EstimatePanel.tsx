@@ -2,6 +2,8 @@ import React, { useMemo } from "react";
 import { formatPosition } from "../chart/graticule";
 import { estimatesAt, nearestFullEstimate, originAt } from "./estimate";
 import stats from "./estimate-stats.json";
+import ModelPanel from "./ModelPanel";
+import { useModel, windowAt } from "./model";
 import { player, useReplayPlaying, useReplayTime } from "./player";
 import { formatClock, shipAt, type Replay } from "./tracks";
 
@@ -17,12 +19,16 @@ const EstimatePanel: React.FC<{ replay: Replay; vesselId: number }> = ({ replay,
         () => (track ? nearestFullEstimate(track, t) : null),
         [track, t],
     );
+    const model = useModel();
+    const shown = windowAt(model, vesselId, t);
     if (!track) return <p>This vessel sent no message on January 4, 2023.</p>;
 
     const origin = originAt(track, t);
     const ship = shipAt(track, t);
+    if (model && shown) return <ModelPanel bundle={model} vesselId={vesselId} shown={shown} />;
 
     return (
+        <>
         <section className="estimate" aria-labelledby="estimate-title">
             <h2 id="estimate-title">Where it will be, and where it went</h2>
             {typeof origin === "string" ? (
@@ -82,6 +88,8 @@ const EstimatePanel: React.FC<{ replay: Replay; vesselId: number }> = ({ replay,
             )}
             {ship && <p className="note">Position at {formatClock(t)}: {formatPosition(ship.lat, ship.lon)}</p>}
         </section>
+        {model && <ModelPanel bundle={model} vesselId={vesselId} shown={null} />}
+        </>
     );
 };
 
