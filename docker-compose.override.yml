@@ -1,11 +1,12 @@
+# Mode développement : comptes de démonstration, donc rien n'est joignable du réseau.
 services:
   frontend:
     build:
       context: ./frontend
       dockerfile: Dockerfile.dev
     container_name: ais-frontend
-    ports:
-      - "5173:5173"
+    ports: !override
+      - "127.0.0.1:5173:5173"
     volumes:
       - ./frontend:/app
       - /app/node_modules
@@ -25,10 +26,18 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile.dev
-    volumes:
+    # Remplace aussi le volume des pièces : écrites ici par root, elles bloqueraient l'image de production
+    volumes: !override
       - ./backend:/app
       - ~/.m2:/root/.m2
-    ports:
-      - "8080:8080"
+    ports: !override
+      - "127.0.0.1:8080:8080"
     environment:
       - SPRING_PROFILES_ACTIVE=dev
+
+  etl-api:
+    ports: !override
+      - "127.0.0.1:8000:8000"
+    environment:
+      # Accepte la clé d'exemple de .env.example
+      - APP_ENV=dev

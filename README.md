@@ -155,11 +155,11 @@ cp .env.example .env          # valeurs de développement
 docker compose up --build -d  # premier lancement
 ```
 
-`docker-compose.override.yml` est chargé automatiquement : il lance le frontend avec le serveur de développement Vite et le backend en mode `dev`. Pour l'image de production seule (frontend servi par Nginx sur le port 80) : `docker compose -f docker-compose.yml up -d`.
+`docker-compose.override.yml` est chargé automatiquement : il lance le frontend avec le serveur de développement Vite et le backend en mode `dev`, qui crée un compte par rôle au mot de passe public (liste dans [`backend/readme.MD`](backend/readme.MD)). Dans ce mode, rien n'est joignable du réseau.
 
 | Service | Adresse |
 |---|---|
-| Frontend | http://localhost:5173 (ou http://localhost avec l'image Nginx) |
+| Frontend | http://localhost:5173 (http://localhost en production) |
 | Backend | http://localhost:8080 |
 | API ETL | http://localhost:8000 |
 | PostgreSQL / PostGIS | `localhost:5432`, base `ais` (identifiants dans `.env`) |
@@ -169,11 +169,53 @@ docker compose up --build -d  # premier lancement
 
 La base démarre vide : les données AIS se chargent depuis la page ETL de l'interface, ou depuis l'API ETL.
 
-Commandes utiles : `docker compose build --no-cache`, `docker compose down`, `docker compose down -v` (supprime aussi les volumes).
+### En production
+
+Dans `.env`, remplacer toutes les valeurs d'exemple, en particulier `POSTGRES_PASSWORD` (et sa forme encodée), `REDIS_PASSWORD`, `JWT_SECRET`, `SUPER_API_KEY`, `PG_ADMIN_PASSWORD` et `GRAFANA_PASSWORD`, ainsi que les adresses `VITE_*` si le navigateur n'est pas sur la même machine. Puis :
+
+```bash
+docker compose -f docker-compose.yml up --build -d
+```
+
+Le backend et l'API ETL refusent de démarrer si `JWT_SECRET` ou `SUPER_API_KEY` gardent leur valeur d'exemple. Si la base a déjà servi en développement, les comptes de démonstration encore au mot de passe public sont verrouillés au démarrage. PostgreSQL, Redis, pgAdmin, Prometheus et Grafana n'écoutent que sur `127.0.0.1` ; les ouvrir à distance se fait par un tunnel SSH. Le frontend et les deux API sont servis en HTTP : un proxy TLS reste à placer devant.
+
+Aucun administrateur n'existe au départ. Créer un compte depuis l'interface, puis lui donner le rôle :
+
+```bash
+docker compose -f docker-compose.yml exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' <<'SQL'
+UPDATE users SET role_id = (SELECT id FROM role WHERE name = 'ADMIN') WHERE email = 'vous@exemple.fr';
+SQL
+```
+
+Les fichiers de l'ETL sont dans le volume `ais-etl-data` et non plus dans `etl/data/`. Pour y copier des fichiers : `docker compose cp fichier.csv etl-api:/app/data/downloads/`.
+
+### Sauvegarde et restauration
+
+Le service `db-backup` sauvegarde chaque jour la base et les pièces justificatives dans le volume `ais-backups`, et garde 14 jours (`BACKUP_INTERVAL` et `BACKUP_KEEP_DAYS` dans `.env`). Ce volume est sur la même machine : le copier ailleurs régulièrement.
+
+```bash
+C="docker compose -f docker-compose.yml"
+$C exec db-backup ais-backup once      # sauvegarder maintenant
+$C exec db-backup ls -l /backups       # lister
+$C cp db-backup:/backups ./sauvegardes # copier hors du volume
+```
+
+Pour restaurer, choisir la date `D` dans la liste. La base actuelle est effacée :
+
+```bash
+D=20261225T020000Z
+$C stop backend etl-api etl-worker postgres-exporter pgadmin
+$C exec db-backup sh -c 'dropdb --force "$PGDATABASE" && createdb "$PGDATABASE"'
+$C exec db-backup sh -c "pg_restore --exit-on-error -d \"\$PGDATABASE\" /backups/db-$D.dump"
+$C run --rm --no-deps -v ais-backups:/backups:ro --entrypoint sh backend -c "tar -xzf /backups/uploads-$D.tar.gz -C /app/uploads"
+$C up -d
+```
+
+Commandes utiles : `docker compose build --no-cache`, `docker compose down`, `docker compose down -v` (supprime aussi les volumes, sauvegardes comprises).
 
 ## Tests
 
-La CI GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) lance les quatre suites à chaque push et pull request.
+La CI GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) lance les quatre suites à chaque push et pull request. Elle construit aussi toutes les images, démarre la stack de production et la contrôle avec [`.github/smoke.py`](.github/smoke.py) : secrets d'exemple refusés, ports fermés, conteneurs sans privilège, pièces conservées, sauvegarde restaurée.
 
 Backend (JUnit 5 + MockMvc, base H2 en mémoire, Java 17) :
 

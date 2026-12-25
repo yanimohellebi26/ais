@@ -16,7 +16,8 @@ COPY utils/ ./utils/
 COPY worker/ ./worker/
 COPY pipelines.yaml ./
 
-# COPY api/ ./api/
-# COPY api_keys.yaml ./
+# Compte sans privilège ; data/ (fichiers téléchargés, clés d'API) lui appartient, et le volume nommé en hérite
+RUN useradd --uid 10001 --create-home app && install -d -o app -g app data data/downloads
+USER app
 
 CMD ["celery", "-A", "worker.celery_app", "worker", "--loglevel=info"]

@@ -1,0 +1,6 @@
+node_modules
+dist
+dist-*
+.vercel
+# Un .env.local de la machine ne doit entrer ni dans l'image ni dans le build
+.env*

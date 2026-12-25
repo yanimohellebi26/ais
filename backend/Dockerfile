@@ -15,9 +15,14 @@ FROM eclipse-temurin:17-jre
 WORKDIR /app
 # Variable d'environnement pour personnaliser les options JVM
 ENV JAVA_OPTS=""
+# Sans profil explicite, l'application prendrait « local », qui crée des comptes au mot de passe public
+ENV SPRING_PROFILES_ACTIVE=prod
+# Compte sans privilège ; /app/uploads lui appartient, et le volume nommé en hérite
+RUN useradd --system --uid 10001 app && install -d -o app -g app /app/uploads
 # Copie du jar généré lors de l'étape de build
 COPY --from=build /app/target/*.jar /app/app.jar
 # Exposition du port 8080 (par défaut pour Spring Boot)
 EXPOSE 8080
+USER app
 # Commande de lancement de l'application Spring Boot
 ENTRYPOINT ["sh","-c","java $JAVA_OPTS -jar /app/app.jar"]
