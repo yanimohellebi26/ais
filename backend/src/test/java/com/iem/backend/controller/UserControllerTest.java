@@ -1,6 +1,7 @@
 package com.iem.backend.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -23,6 +24,7 @@ import org.springframework.http.MediaType;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.iem.backend.dto.user.UpdateUserRequest;
+import com.iem.backend.entity.CustomUserDetails;
 import com.iem.backend.entity.Role;
 import com.iem.backend.entity.User;
 import com.iem.backend.repository.FileUploadRepository;
@@ -202,6 +204,40 @@ public class UserControllerTest {
             .andExpect(jsonPath("$.length()").value(2))
             .andExpect(jsonPath("$[0].username").value("testUser"))
             .andExpect(jsonPath("$[1].username").value("adminUser"));
+    }
+
+    // ============ VISUALIZE ONE USER ============ //
+
+    @Test
+    @DisplayName("should return the requested account to an admin, not the admin's own")
+    void getUserByIdAsAdmin() throws Exception {
+        mockMvc.perform(get("/api/v1/users/{id}", existingUser.getId()).with(user(new CustomUserDetails(otherUser))))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.id").value(existingUser.getId()))
+            .andExpect(jsonPath("$.email").value("test@example.com"));
+    }
+
+    @Test
+    @DisplayName("should return their own account to a user")
+    void getUserByIdAsSelf() throws Exception {
+        mockMvc.perform(get("/api/v1/users/{id}", existingUser.getId()).with(user(new CustomUserDetails(existingUser))))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.email").value("test@example.com"));
+    }
+
+    @Test
+    @DisplayName("should refuse to show another account to a non-admin")
+    void getUserByIdAsOther() throws Exception {
+        mockMvc.perform(get("/api/v1/users/{id}", otherUser.getId()).with(user(new CustomUserDetails(existingUser))))
+            .andExpect(status().is4xxClientError())
+            .andExpect(jsonPath("$.email").doesNotExist());
+    }
+
+    @Test
+    @DisplayName("should return not found to an admin asking for a missing account")
+    void getUserByIdMissing() throws Exception {
+        mockMvc.perform(get("/api/v1/users/{id}", 0).with(user(new CustomUserDetails(otherUser))))
+            .andExpect(status().isNotFound());
     }
 
     // ============ DELETE USERS ============ //
