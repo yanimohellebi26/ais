@@ -83,7 +83,7 @@ public class UserService implements UserDetailsService {
         return new CustomUserDetails(user);
     }
 
-    @Transactional
+    @Transactional(readOnly = true)
     public UserResponse getUserById(Integer id, CustomUserDetails currentUser) {
         boolean isSelf = currentUser.getUser().getId().equals(id);
         boolean isAdmin = "ADMIN".equalsIgnoreCase(currentUser.getUser().getRole().getName());
@@ -92,7 +92,9 @@ public class UserService implements UserDetailsService {
             throw new ApiExceptions.UnauthorizedException("You are not allowed to see this account");
         }
 
-        return userMapper.toResponse(currentUser.getUser());
+        return userRepository.findById(id)
+                .map(userMapper::toResponse)
+                .orElseThrow(() -> new ApiExceptions.NotFoundException("User not found"));
     }
 
     @Transactional

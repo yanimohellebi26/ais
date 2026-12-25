@@ -2,6 +2,7 @@ import os
 import re
 import csv
 from datetime import datetime
+from pathlib import Path
 from fastapi import APIRouter, HTTPException, Depends, UploadFile, File
 
 from api.security_api import verify_api_key
@@ -10,6 +11,19 @@ router = APIRouter()
 DOWNLOADS_DIR = "data/downloads"
 
 DATE_PATTERN = re.compile(r"AIS_(\d{4})_(\d{2})_(\d{2})")
+
+def upload_path(filename: str) -> Path:
+    """Destination of an uploaded file: only its last component, always inside DOWNLOADS_DIR."""
+    name = Path((filename or "").replace("\\", "/")).name
+    if not name.lower().endswith((".csv", ".zip")):
+        raise HTTPException(status_code=400, detail="Only CSV or ZIP files are allowed")
+    if "\0" in name:
+        raise HTTPException(status_code=400, detail="Invalid file name")
+    folder = Path(DOWNLOADS_DIR).resolve()
+    path = (folder / name).resolve()  # follows a symbolic link that would lead outside
+    if path.parent != folder:
+        raise HTTPException(status_code=400, detail="Invalid file name")
+    return path
 
 @router.get("/")
 async def get_files(auth=Depends(verify_api_key)):
@@ -69,22 +83,15 @@ async def upload_file(file: UploadFile = File(...), auth=Depends(verify_api_key)
     Upload a CSV or ZIP file into the downloads directory.
     Accept files with .csv, .zip
     """
-    allowed_extensions = (".csv", ".zip")
-
     try:
-        if not file.filename.lower().endswith(allowed_extensions):
-            raise HTTPException(status_code=400, detail="Only CSV or ZIP files are allowed")
-
-        if not os.path.exists(DOWNLOADS_DIR):
-            os.makedirs(DOWNLOADS_DIR, exist_ok=True)
-
-        file_path = os.path.join(DOWNLOADS_DIR, file.filename)
+        file_path = upload_path(file.filename)
+        os.makedirs(DOWNLOADS_DIR, exist_ok=True)
 
         with open(file_path, "wb") as f:
             while contents := await file.read(1024 * 1024):  # read in 1MB chunks
                 f.write(contents)
 
-        return {"filename": file.filename, "message": "File uploaded successfully"}
+        return {"filename": file_path.name, "message": "File uploaded successfully"}
 
     except HTTPException:
         raise

@@ -19,7 +19,7 @@ services:
       retries: 30
     mem_limit: 1g
   flyway:
-    image: flyway/flyway
+    image: flyway/flyway:12.11.0
     restart: "no"
     volumes:
       - ../../db/migrations:/flyway/sql:ro
@@ -51,6 +51,7 @@ services:
       dockerfile: docker/Dockerfile-worker
     restart: "no"
     profiles: [load]
+    user: root # l'image tourne sans privilège, mais l'export s'écrit dans un dossier de la machine
     environment:
       ENV_MODE: docker
       PIPELINES_FILE_YAML: /app/pipelines.yaml

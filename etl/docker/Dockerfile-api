@@ -21,6 +21,9 @@ COPY utils/ ./utils/
 COPY worker/ ./worker/
 COPY pipelines.yaml ./
 
+# Compte sans privilège ; data/ (fichiers téléchargés, clés d'API) lui appartient, et le volume nommé en hérite
+RUN useradd --uid 10001 --create-home app && install -d -o app -g app data data/downloads
+USER app
 
 EXPOSE 8000
 

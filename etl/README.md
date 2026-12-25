@@ -113,7 +113,7 @@ Elle expose des endpoints pour :
 
 Lancer le serveur en local (Attention les dockers **etl-worker** et **redis** doivent être lancé)
 ```bash 
-  poetry run uvicorn api.main:app --reload --host 0.0.0.0 --port 8000
+  APP_ENV=dev poetry run uvicorn api.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
 Pour docker 
@@ -124,7 +124,8 @@ Pour docker
 Le Swagger est accessible sur : 
 http://127.0.0.1:8000/docs#
 
-La super clé API par défaut : `superapikey`
+L'API ne démarre pas sans `SUPER_API_KEY`. La valeur d'exemple de `.env.example` (`superapikey`) n'est acceptée
+qu'en développement, avec `APP_ENV=dev`, que `docker-compose.override.yml` définit.
 ***
 
 

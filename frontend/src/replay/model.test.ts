@@ -33,6 +33,7 @@ it("retrouve les erreurs calculées à l'entraînement", () => {
 it("affiche les erreurs du rapport d'entraînement", () => {
     expect(bundle.test.model).toEqual([10, 30, 60].map((h) => report.test.model_v2.all[h].FDE_m));
     expect(bundle.test.constant).toEqual([10, 30, 60].map((h) => report.test.constant_velocity.all[h].FDE_m));
+    expect(bundle.test.last).toEqual([10, 30, 60].map((h) => report.test.last_sog_cog.all[h].FDE_m));
 });
 
 describe("choix de la fenêtre", () => {

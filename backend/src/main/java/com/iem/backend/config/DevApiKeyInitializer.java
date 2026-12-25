@@ -22,6 +22,9 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class DevApiKeyInitializer {
 
+    /** Public on purpose: these accounts exist only with the dev and local profiles. */
+    static final String DEV_PASSWORD = "Sea@1234";
+
     private final RoleRepository roleRepository;
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -37,15 +40,15 @@ public class DevApiKeyInitializer {
         }
 
         roles.forEach((role) -> {
-            String roleName = role.getName().replace("ROLE_", "").toLowerCase();
-            String email = "dev_" + roleName + "@sea.com";
+            String roleName = shortName(role);
+            String email = emailFor(role);
 
             // create user if missing
             if (userRepository.findByEmailIgnoreCase(email).isEmpty()) {
                 User user = new User();
                 user.setUsername(email.split("@")[0]);
                 user.setEmail(email);
-                user.setPasswordHash(passwordEncoder.encode("Sea@1234"));
+                user.setPasswordHash(passwordEncoder.encode(DEV_PASSWORD));
                 user.setRole(role);
                 userRepository.save(user);
             }
@@ -56,6 +59,14 @@ public class DevApiKeyInitializer {
         });
         log.info("Api key generated for all dev users");
 
+    }
+
+    static String emailFor(Role role) {
+        return "dev_" + shortName(role) + "@sea.com";
+    }
+
+    private static String shortName(Role role) {
+        return role.getName().replace("ROLE_", "").toLowerCase();
     }
 
 }

@@ -39,6 +39,7 @@ def main():
             "day": report["test_day"], "vessels": report["vessels"]["test"],
             "windows": report["windows"]["test"], "horizons": list(HORIZONS),
             "model": errors("model_v2"), "constant": errors("constant_velocity"),
+            "last": errors("last_sog_cog"),
         },
         "windows": sorted(windows, key=lambda w: w["vesselId"]),
     }
