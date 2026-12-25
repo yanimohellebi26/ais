@@ -19,7 +19,8 @@ export interface ModelWindow {
 }
 
 export interface ModelBundle {
-    test: { day: string; vessels: number; windows: number; horizons: number[]; model: number[]; constant: number[] };
+    /** erreurs moyennes en mètres ; last : dernière vitesse et dernier cap reçus, la référence naïve la plus forte */
+    test: { day: string; vessels: number; windows: number; horizons: number[]; model: number[]; constant: number[]; last: number[] };
     windows: ModelWindow[];
 }
 
