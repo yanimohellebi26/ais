@@ -20,13 +20,13 @@ python-dotenv = ">=1.1.1,<2.0.0"
 psycopg = "^3.2.12"
 psycopg-binary = "^3.2.12"
 zstandard = "^0.25.0"
-fastapi = "^0.119.1"
+fastapi = ">=0.119.1,<1.0.0"
 uvicorn = {extras = ["standard"], version = "^0.38.0"}
 contextvars = "^2.4"
 gunicorn = "^23.0.0"
 celery = "^5.5.3"
 redis = "^7.0.0"
-python-multipart = "^0.0.20"
+python-multipart = ">=0.0.20,<1.0.0"
 psycopg2-binary = "^2.9.11"
 geopandas = "^1.1.2"
 
@@ -34,7 +34,8 @@ geopandas = "^1.1.2"
 pg8000 = ">=1.31.5,<2.0.0"
 
 [tool.poetry.group.dev.dependencies]
-pytest = "^8.0.0"
+pytest = "^9.0.3"
+httpx = "^0.28.0"
 
 [tool.poetry.scripts]
 etl-cli = "cli.cli:cli"
